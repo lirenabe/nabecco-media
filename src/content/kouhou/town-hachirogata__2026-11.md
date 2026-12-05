@@ -1,10 +1,9 @@
 ---
-title: "八郎潟町 広報 2026年11月号（No.797）"
+title: "八郎潟町 広報 2026年11月号"
 description: "八郎潟町の広報2026年11月号の要約。町誕生70周年記念式典、間口等除雪支援事業の受付、排雪用機械の無償貸出、町営住宅入居者募集、マイナンバーカードの休日交付、八郎湖フォーラムなどを紹介します。"
 muniId: town-hachirogata
 muniName: "八郎潟町"
 yearMonth: "2026-11"
-issueNo: "797"
 listingUrl: "https://www.town.hachirogata.akita.jp/chosei/1001532/1001533/1004496/index.html"
 sourceUrl: "https://www.town.hachirogata.akita.jp/_res/projects/default_project/_page_/001/004/714/kouhou_r811.pdf"
 sha256: "5623eed86771b35979cdb3bd4eb90c59a89e2d72cf664fd1be68585e08822e23"

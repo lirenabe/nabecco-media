@@ -1,10 +1,9 @@
 ---
-title: "大潟村 広報 2026年10月号（No.655）"
+title: "大潟村 広報 2026年10月号"
 description: "大潟村の公式広報 2026年10月号の要約です。"
 muniId: village-ogata
 muniName: "大潟村"
 yearMonth: "2026-10"
-issueNo: "655"
 listingUrl: "https://www.vill.ogata.akita.jp/genre/medias/kouhou-ogata"
 sourceUrl: "https://www.vill.ogata.akita.jp/uploads/public/archive_0000006141_00/2610.pdf"
 sha256: "e076f74a2a0b0d398fb0e7f5b37c2970c986fdcca44b4848a1d718ea3ac0196e"

@@ -1,10 +1,9 @@
 ---
-title: "鹿角市 広報 2026年11月号（No.1027）"
+title: "鹿角市 広報 2026年11月号"
 description: "鹿角市の広報かづの2026年11月号の要約。葛飾区との協定10周年の特集、令和9年度の保育園・認定こども園の入園申込、胃・肺・大腸がん検診、間口除雪の申請、市営住宅の入居募集などを案内しています。"
 muniId: city-kazuno
 muniName: "鹿角市"
 yearMonth: "2026-11"
-issueNo: "1027"
 listingUrl: "https://www.city.kazuno.lg.jp/shisei_machizukuri/koho/1/saisinngou/index.html"
 sourceUrl: "https://www.city.kazuno.lg.jp/material/files/group/1/R8-1027-1101-mihiraki.pdf"
 sha256: "06d429a2ddc51f439beaf1d3847988f77c05a10120f3498f31d031826909deb1"

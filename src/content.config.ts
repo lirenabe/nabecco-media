@@ -34,7 +34,6 @@ const kouhou = defineCollection({
     muniId: z.string(),
     muniName: z.string(),
     yearMonth: z.string(),
-    issueNo: z.string().default(''),
     listingUrl: z.string(),
     sourceUrl: z.string(),
     sha256: z.string().default(''),

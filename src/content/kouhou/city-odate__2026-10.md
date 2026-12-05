@@ -1,10 +1,9 @@
 ---
-title: "大館市 広報 2026年10月号（No.1160）"
+title: "大館市 広報 2026年10月号"
 description: "大館市の公式広報 2026年10月号の要約です。"
 muniId: city-odate
 muniName: "大館市"
 yearMonth: "2026-10"
-issueNo: "1160"
 listingUrl: "https://www.city.odate.lg.jp/city/handbook/handbook14/page61/kouhou_odate/bucknumber/backnumber2025"
 sourceUrl: "https://www.city.odate.lg.jp/uploads/public/pages_0000013959_00/20261005.pdf"
 sha256: "13d4644d5f7be429fdecb3beb8cf034f254ae9c2abf59ccc9f4e7f02e6a34e9c"

@@ -1,10 +1,9 @@
 ---
-title: "東成瀬村 広報 2026年11月号（No.736）"
+title: "東成瀬村 広報 2026年11月号"
 description: "東成瀬村の広報2026年11月号の要約。危険空き家解体補助金、新型コロナウイルス感染症の定期予防接種、妊活応援相談会、ダム活ミーティング"
 muniId: village-higashinaruse
 muniName: "東成瀬村"
 yearMonth: "2026-11"
-issueNo: "736"
 listingUrl: "https://vill.higashinaruse.lg.jp/villager/village_government/kouhoushi/post-1407/"
 sourceUrl: "https://vill.higashinaruse.lg.jp/wp-content/uploads/2026/11/kouhou_202611.pdf"
 sha256: "614e2497a68e1c80a0277d66892a023154d33f200813bcbd5dd275b13b4d297c"

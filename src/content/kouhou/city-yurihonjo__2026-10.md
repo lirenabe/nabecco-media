@@ -1,10 +1,9 @@
 ---
-title: "由利本荘市 広報 2026年10月号（No.512）"
+title: "由利本荘市 広報 2026年10月号"
 description: "由利本荘市の公式広報 2026年10月号の要約です。"
 muniId: city-yurihonjo
 muniName: "由利本荘市"
 yearMonth: "2026-10"
-issueNo: "512"
 listingUrl: "https://www.city.yurihonjo.lg.jp/1001506/1001553/1001598/1007676/index.html"
 sourceUrl: "https://www.city.yurihonjo.lg.jp/_res/projects/default_project/_page_/001/013/981/202611-a3.pdf"
 sha256: "b4dd5fb50e5b033ed89f26f51b29239d3bbd530486f4650da574b048c07b47fc"

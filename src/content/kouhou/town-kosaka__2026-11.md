@@ -1,10 +1,9 @@
 ---
-title: "小坂町 広報 2026年11月号（No.1206）"
+title: "小坂町 広報 2026年11月号"
 description: "小坂町の広報2026年11月号の要約。町営住宅（渡ノ羽・栄町・大川岱住宅）の入居者募集、クリスマスマーケットin小坂2026、消防団の全国大会準優勝などを案内しています。"
 muniId: town-kosaka
 muniName: "小坂町"
 yearMonth: "2026-11"
-issueNo: "1206"
 listingUrl: "https://www.town.kosaka.akita.jp/machinososhiki/somuka/somukanzaihan/9/r02koho_6/"
 sourceUrl: "https://www.town.kosaka.akita.jp/material/files/group/1/koho202611.pdf"
 sha256: "f44c62b50941384dc9eb4fd6a6aea5b045c2648f24ecc1088782f12756c75ac7"

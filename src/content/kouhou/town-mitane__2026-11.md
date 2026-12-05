@@ -1,10 +1,9 @@
 ---
-title: "三種町 広報 2026年11月号（No.248）"
+title: "三種町 広報 2026年11月号"
 description: "三種町の公式広報 2026年11月号の要約です。"
 muniId: town-mitane
 muniName: "三種町"
 yearMonth: "2026-11"
-issueNo: "248"
 listingUrl: "https://www.town.mitane.akita.jp/soshikikarasagasu/kikakuseisakuka/2/1/2074.html"
 sourceUrl: "https://www.town.mitane.akita.jp/material/files/group/3/mitane_No248_all.pdf"
 sha256: "cf3e109af34a22d05fae467f13147eccb6efff3e92c3c1c3677fd105a5c01493"

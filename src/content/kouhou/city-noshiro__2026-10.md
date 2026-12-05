@@ -4,7 +4,6 @@ description: "能代市の公式広報 2026年10月号の要約です。"
 muniId: city-noshiro
 muniName: "能代市"
 yearMonth: "2026-10"
-issueNo: "437"
 listingUrl: "https://www.city.noshiro.lg.jp/city/koho/noshiro/back/reiwa08_2026/"
 sourceUrl: "https://www.city.noshiro.lg.jp/up/files/www/city/koho/noshiro/new_437.pdf"
 sha256: "f89f522f9aa10c6855015b274ef6ffc99c26101248177c6755de6bc2ef93859b"

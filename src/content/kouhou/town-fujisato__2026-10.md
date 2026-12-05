@@ -1,10 +1,9 @@
 ---
-title: "藤里町 広報 2026年10月号（No.698）"
+title: "藤里町 広報 2026年10月号"
 description: "藤里町の公式広報 2026年10月号の要約です。"
 muniId: town-fujisato
 muniName: "藤里町"
 yearMonth: "2026-10"
-issueNo: "698"
 listingUrl: "https://www.town.fujisato.akita.jp/town/koho/koho_2026/"
 sourceUrl: "https://www.town.fujisato.akita.jp/up/files/town/koho/koho_2026/kouhou2026_10_all_R.pdf"
 sha256: "4601652be81b049870c60dfc45ceb5f7c1336d215fc32aaeea09ceac0d9c32cd"

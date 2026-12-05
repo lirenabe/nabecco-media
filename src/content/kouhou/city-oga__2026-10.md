@@ -1,10 +1,9 @@
 ---
-title: "男鹿市 広報 2026年10月号（No.283）"
+title: "男鹿市 広報 2026年10月号"
 description: "男鹿市の公式広報 2026年10月号の要約です。"
 muniId: city-oga
 muniName: "男鹿市"
 yearMonth: "2026-10"
-issueNo: "283"
 listingUrl: "https://www.city.oga.akita.jp/soshik/kikakuseisakuka/kohooga/8361.html"
 sourceUrl: "https://www.city.oga.akita.jp/material/files/group/1/kouhouR8-10.pdf"
 sha256: "8bb278daf14425850d3c1b25c74a2c92324174cad44ce0aa2d8b5975075d7be4"

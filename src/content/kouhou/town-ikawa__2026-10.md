@@ -1,10 +1,9 @@
 ---
-title: "井川町 広報 2026年10月号（No.806）"
+title: "井川町 広報 2026年10月号"
 description: "井川町の公式広報 2026年10月号の要約です。"
 muniId: town-ikawa
 muniName: "井川町"
 yearMonth: "2026-10"
-issueNo: "806"
 listingUrl: "https://www.town.ikawa.akita.jp/site/koho/4133.html"
 sourceUrl: "https://www.town.ikawa.akita.jp/uploaded/attachment/2777.pdf"
 sha256: "798967783929ec28674089d88dd75395ad22ac2184dc1d56b2b9f4a4aba00c40"

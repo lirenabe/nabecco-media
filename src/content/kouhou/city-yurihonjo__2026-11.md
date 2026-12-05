@@ -1,10 +1,9 @@
 ---
-title: "由利本荘市 広報 2026年11月号（No.512）"
+title: "由利本荘市 広報 2026年11月号"
 description: "由利本荘市の広報2026年11月号の要約。令和7年度一般会計決算の概要、財政健全化判断比率、新山小学校改築工事の完了、乳幼児健診の日程、広報表紙写真の募集、フィッシング詐欺への注意などを紹介します。"
 muniId: city-yurihonjo
 muniName: "由利本荘市"
 yearMonth: "2026-11"
-issueNo: "512"
 listingUrl: "https://www.city.yurihonjo.lg.jp/1001506/1001553/1001598/1007676/index.html"
 sourceUrl: "https://www.city.yurihonjo.lg.jp/_res/projects/default_project/_page_/001/013/981/2026-a3-2-1.pdf"
 sha256: "d2f1a778850240eda9f103cde3273ff5ea3c035a6ff0d066d8a13fe662e07374"

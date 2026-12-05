@@ -4,7 +4,6 @@ description: "秋田県の公式広報 2026年10月号の要約です。"
 muniId: pref-akita
 muniName: "秋田県"
 yearMonth: "2026-10"
-issueNo: "277"
 listingUrl: "https://www.pref.akita.lg.jp/pages/archive/94977"
 sourceUrl: "https://www.pref.akita.lg.jp/uploads/public/archive_0000094977_00/%E7%A7%8B%E7%94%B0%E7%9C%8C%E5%BA%83%E5%A0%B1%E7%B4%992026%E5%B9%B410%E6%9C%88%E5%8F%B7.pdf"
 sha256: "d4dc663c1d3dd424b445f4695d01f3f2c90e31a74c47809824558ac27b4293f7"

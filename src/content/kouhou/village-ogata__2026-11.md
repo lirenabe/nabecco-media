@@ -1,10 +1,9 @@
 ---
-title: "大潟村 広報 2026年11月号（No.656）"
+title: "大潟村 広報 2026年11月号"
 description: "大潟村の広報2026年11月号の要約。令和7年国勢調査の結果、移住・定住や結婚・子育ての支援策、秋の火災予防運動、医療機関健診や腹部超音波検診の案内などを紹介します。"
 muniId: village-ogata
 muniName: "大潟村"
 yearMonth: "2026-11"
-issueNo: "656"
 listingUrl: "https://www.vill.ogata.akita.jp/genre/medias/kouhou-ogata"
 sourceUrl: "https://www.vill.ogata.akita.jp/uploads/public/archive_0000006141_00/2611.pdf"
 sha256: "f15e0cddd15be7f9cafe165c279ffe9786e1101dea295cc6c8710a6c4fd3ee25"

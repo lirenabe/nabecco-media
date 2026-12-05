@@ -112,12 +112,6 @@ async function yearMonthForExistingSha(muniId, sha256) {
   return '';
 }
 
-function detectIssueNo(fullText) {
-  const m = fullText.match(/No\.?\s*([0-9０-９]{1,4})/u);
-  if (!m) return '';
-  return zenkakuDigitsToAscii(m[1]);
-}
-
 function yamlEscape(s) {
   return String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 }
@@ -136,16 +130,14 @@ function buildShell({
   source,
   meta,
   yearMonth,
-  issueNo,
   listingUrl,
   sourceUrl,
   eventsYaml,
   discoveredAt,
 }) {
   const label = yearMonthLabel(yearMonth);
-  const title = issueNo
-    ? `${source.name} 広報 ${label}（No.${issueNo}）`
-    : `${source.name} 広報 ${label}`;
+  // 号は年月で特定できるので、タイトルに号番号（No. / Vol.）は付けない。
+  const title = `${source.name} 広報 ${label}`;
   // Scaffold fallback only. After 案内 is written, meta description is derived at
   // build time from those bullets (see kouhouIssueMetaDescription); agents should
   // also refresh frontmatter description per kouhou-summary-prompt.md.
@@ -158,7 +150,6 @@ description: "${yamlEscape(description)}"
 muniId: ${source.id}
 muniName: "${yamlEscape(source.name)}"
 yearMonth: "${yearMonth}"
-issueNo: "${yamlEscape(issueNo)}"
 listingUrl: "${yamlEscape(listingUrl)}"
 sourceUrl: "${yamlEscape(sourceUrl)}"
 sha256: "${yamlEscape(meta.sha256 || '')}"
@@ -230,7 +221,6 @@ async function main() {
     if (shaYm) {
       console.log(`sha match ${source.id}: reuse yearMonth ${shaYm}`);
     }
-    const issueNo = detectIssueNo(text);
     const listingUrl = source.listingUrl || meta.url || '';
     const sourceUrl = meta.url || listingUrl;
     const fileName = `${source.id}__${yearMonth}.md`;
@@ -274,7 +264,6 @@ async function main() {
       source,
       meta,
       yearMonth,
-      issueNo,
       listingUrl,
       sourceUrl,
       eventsYaml: 'events: []\n',

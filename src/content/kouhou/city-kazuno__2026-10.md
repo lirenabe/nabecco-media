@@ -1,10 +1,9 @@
 ---
-title: "鹿角市 広報 2026年10月号（No.1026）"
+title: "鹿角市 広報 2026年10月号"
 description: "鹿角市の公式広報 2026年10月号の要約です。"
 muniId: city-kazuno
 muniName: "鹿角市"
 yearMonth: "2026-10"
-issueNo: "1026"
 listingUrl: "https://www.city.kazuno.lg.jp/shisei_machizukuri/koho/1/saisinngou/index.html"
 sourceUrl: "https://www.city.kazuno.lg.jp/material/files/group/1/R8-1026-1001-mihiraki.pdf"
 sha256: "aeee460e64883c357521ae6460607b7e3522da0248a13db02d9a12c663716068"

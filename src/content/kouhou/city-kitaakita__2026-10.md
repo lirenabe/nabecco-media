@@ -1,10 +1,9 @@
 ---
-title: "北秋田市 広報 2026年10月号（No.307）"
+title: "北秋田市 広報 2026年10月号"
 description: "北秋田市の公式広報 2026年10月号の要約です。"
 muniId: city-kitaakita
 muniName: "北秋田市"
 yearMonth: "2026-10"
-issueNo: "307"
 listingUrl: "https://www.city.kitaakita.akita.jp/genre/kouhou/p20251226112152"
 sourceUrl: "https://www.city.kitaakita.akita.jp/uploads/public/archive_0000021053_00/307.pdf"
 sha256: "ae16a6cb1ec8d0cd14cae8f5307bca0a3c6d677471b776aa10de2a86e353fa48"

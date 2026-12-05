@@ -1,10 +1,9 @@
 ---
-title: "八郎潟町 広報 2026年10月号（No.796）"
+title: "八郎潟町 広報 2026年10月号"
 description: "八郎潟町の公式広報 2026年10月号の要約です。"
 muniId: town-hachirogata
 muniName: "八郎潟町"
 yearMonth: "2026-10"
-issueNo: "796"
 listingUrl: "https://www.town.hachirogata.akita.jp/chosei/1001532/1001533/1004496/index.html"
 sourceUrl: "https://www.town.hachirogata.akita.jp/_res/projects/default_project/_page_/001/004/682/kohor810.pdf"
 sha256: "108670a004f470920527b318322d2b2fdfabeeba036254c6149a70f5332ce4fe"

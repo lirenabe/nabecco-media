@@ -1,10 +1,9 @@
 ---
-title: "北秋田市 広報 2026年11月号（No.308）"
+title: "北秋田市 広報 2026年11月号"
 description: "北秋田市の広報2026年11月号の要約。職員採用試験、スポーツ講演会、市役所の開庁時間変更、稲わら焼きの禁止、保育所等の入所申込、都市計画マスタープランの意見募集、除排雪へのご協力、AIデマンドタクシーなどを紹介します。"
 muniId: city-kitaakita
 muniName: "北秋田市"
 yearMonth: "2026-11"
-issueNo: "308"
 listingUrl: "https://www.city.kitaakita.akita.jp/genre/kouhou/p20251226112152"
 sourceUrl: "https://www.city.kitaakita.akita.jp/uploads/public/archive_0000021179_00/308.pdf"
 sha256: "b80861f674c5bfc0cffde148a4f2578f172efac174d59a5004fd0630819ec5eb"

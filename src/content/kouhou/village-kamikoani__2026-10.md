@@ -1,10 +1,9 @@
 ---
-title: "上小阿仁村 広報 2026年10月号（No.813）"
+title: "上小阿仁村 広報 2026年10月号"
 description: "上小阿仁村の公式広報 2026年10月号の要約です。"
 muniId: village-kamikoani
 muniName: "上小阿仁村"
 yearMonth: "2026-10"
-issueNo: "813"
 listingUrl: "https://www.vill.kamikoani.akita.jp/Info/885"
 sourceUrl: "https://www.vill.kamikoani.akita.jp/div/kikaku/pdf/kouhou/202610kouhouAll.pdf"
 sha256: "ed1f701020fac71d2738c992649bf208c28c25f717672586751faedebe3e6fa3"

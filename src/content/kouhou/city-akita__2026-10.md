@@ -1,10 +1,9 @@
 ---
-title: "秋田市 広報 2026年10月号（No.2108）"
+title: "秋田市 広報 2026年10月号"
 description: "秋田市の公式広報 2026年10月号の要約です。"
 muniId: city-akita
 muniName: "秋田市"
 yearMonth: "2026-10"
-issueNo: "2108"
 listingUrl: "https://www.city.akita.lg.jp/shisei/koho/1003635/index.html"
 sourceUrl: "https://www.city.akita.lg.jp/_res/projects/default_project/_page_/001/053/501/202610new.pdf"
 sha256: "316d122d749f9d625249e1b882efad2aeb535d64a0579afe564cfd715540da0f"
