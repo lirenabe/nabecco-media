@@ -1,10 +1,9 @@
 ---
-title: "五城目町 広報 2026年10月号（No.1106）"
+title: "五城目町 広報 2026年10月号"
 description: "五城目町の公式広報 2026年10月号の要約です。"
 muniId: town-gojome
 muniName: "五城目町"
 yearMonth: "2026-10"
-issueNo: "1106"
 listingUrl: "https://www.town.gojome.akita.jp/town/kouhou-sns/kouhou/2901"
 sourceUrl: "http://www.town.gojome.akita.jp/up/files/town/sosikiannai/machi/koho/koho1106_all.pdf"
 sha256: "eda986871092ab75a3c19324508a16627ff73c7cd5fe1d824260d7fa146093b6"

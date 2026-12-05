@@ -1,10 +1,9 @@
 ---
-title: "秋田市 広報 2026年11月号（No.2109）"
+title: "秋田市 広報 2026年11月号"
 description: "秋田市の広報2026年11月号の要約。令和9年4月の水道料金・下水道使用料の改定、インフルエンザ予防接種費の助成、国民年金保険料の育児免除、119番の日の消防指令センターなどを案内しています。"
 muniId: city-akita
 muniName: "秋田市"
 yearMonth: "2026-11"
-issueNo: "2109"
 listingUrl: "https://www.city.akita.lg.jp/shisei/koho/1003635/index.html"
 sourceUrl: "https://www.city.akita.lg.jp/_res/projects/default_project/_page_/001/053/705/202611.pdf"
 sha256: "819d3ee0971b4b042993bbacc1499eb2af971059be0d158da542232b971a5002"

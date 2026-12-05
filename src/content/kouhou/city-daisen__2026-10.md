@@ -1,10 +1,9 @@
 ---
-title: "大仙市 広報 2026年10月号（No.424）"
+title: "大仙市 広報 2026年10月号"
 description: "大仙市の公式広報 2026年10月号の要約です。"
 muniId: city-daisen
 muniName: "大仙市"
 yearMonth: "2026-10"
-issueNo: "424"
 listingUrl: "https://www.city.daisen.lg.jp/archive/p20260929090044"
 sourceUrl: "https://www.city.daisen.lg.jp/uploads/public/archive_0000007170_00/HP1001.pdf"
 sha256: "1737d8210532431ae00242b83435301f74100116225f6d6b6570f0544980529e"

@@ -1,10 +1,9 @@
 ---
-title: "大館市 広報 2026年11月号（No.1161）"
+title: "大館市 広報 2026年11月号"
 description: "大館市の広報2026年11月号の要約。「あなたが選ぶ大館市調査」（12月4日締切）、11月15日の総合防災訓練、市営住宅の入居者募集、追加健診の日程などを案内しています。"
 muniId: city-odate
 muniName: "大館市"
 yearMonth: "2026-11"
-issueNo: "1161"
 listingUrl: "https://www.city.odate.lg.jp/city/handbook/handbook14/page61/kouhou_odate/bucknumber/backnumber2025"
 sourceUrl: "https://www.city.odate.lg.jp/uploads/public/pages_0000014049_00/20261105(%E7%95%AA%E5%8F%B7%E5%89%8A%E9%99%A4).pdf"
 sha256: "fd4f11547c43acbd5f9ac2ee7745fc38f4d9e38480b97653e6d7c1e3fa327dce"

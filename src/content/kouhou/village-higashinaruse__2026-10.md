@@ -1,10 +1,9 @@
 ---
-title: "東成瀬村 広報 2026年10月号（No.735）"
+title: "東成瀬村 広報 2026年10月号"
 description: "東成瀬村の公式広報 2026年10月号の要約です。"
 muniId: village-higashinaruse
 muniName: "東成瀬村"
 yearMonth: "2026-10"
-issueNo: "735"
 listingUrl: "https://vill.higashinaruse.lg.jp/villager/village_government/kouhoushi/post-1407/"
 sourceUrl: "https://vill.higashinaruse.lg.jp/wp-content/uploads/2026/10/kouhou_202610.pdf"
 sha256: "b3aa70009a5439bb99d917be101f4ff6bb656fa5434f9bc6c5d30f4514e9be53"

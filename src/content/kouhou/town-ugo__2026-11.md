@@ -4,7 +4,6 @@ description: "羽後町の広報2026年11月号の要約。令和9年度の認�
 muniId: town-ugo
 muniName: "羽後町"
 yearMonth: "2026-11"
-issueNo: ""
 listingUrl: "https://www.town.ugo.lg.jp/public/"
 sourceUrl: "https://www.town.ugo.lg.jp/uploads/public/file/544_f.pdf"
 sha256: "7ea7282fccdd23d5c82d4417d025afceddfb162f91085e514798a53a5b4b996a"

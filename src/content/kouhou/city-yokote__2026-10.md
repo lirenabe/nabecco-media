@@ -1,10 +1,9 @@
 ---
-title: "横手市 広報 2026年10月号（No.428）"
+title: "横手市 広報 2026年10月号"
 description: "横手市の公式広報 2026年10月号の要約です。"
 muniId: city-yokote
 muniName: "横手市"
 yearMonth: "2026-10"
-issueNo: "428"
 listingUrl: "https://www.city.yokote.lg.jp/shisei/1001175/1001439/1013178.html"
 sourceUrl: "https://www.city.yokote.lg.jp/_res/projects/default_project/_page_/001/013/178/202610shiho.pdf"
 sha256: "bb24ebed8b0940cd217ba294631ae04a56655eccf744301cbe102aeb61466d63"

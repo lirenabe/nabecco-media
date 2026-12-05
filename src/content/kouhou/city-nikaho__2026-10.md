@@ -4,7 +4,6 @@ description: "にかほ市の公式広報 2026年10月号の要約です。"
 muniId: city-nikaho
 muniName: "にかほ市"
 yearMonth: "2026-10"
-issueNo: ""
 listingUrl: "https://www.city.nikaho.akita.jp/soshikikarasagasu/sogoseisakuka/gyomuannai/2_1/2/kouhou2026/index.html"
 sourceUrl: "https://www.city.nikaho.akita.jp/section/joho/kouhounikaho2026-10-01-1-34.pdf"
 sha256: "7097ed66411a3b1bf27d698910eadf0d6eb7f0f16610a62c5bf22f256acf10d3"

@@ -1,10 +1,9 @@
 ---
-title: "横手市 広報 2026年11月号（No.429）"
+title: "横手市 広報 2026年11月号"
 description: "横手市の広報（市報よこて）2026年11月号の要約。新しい消防指令センターと119番通報、市営住宅の入居募集、休日・夜間窓口の本庁舎一本化、市議会12月定例会、各種相談会などを案内しています。"
 muniId: city-yokote
 muniName: "横手市"
 yearMonth: "2026-11"
-issueNo: "429"
 listingUrl: "https://www.city.yokote.lg.jp/shisei/1001175/1001439/1013178.html"
 sourceUrl: "https://www.city.yokote.lg.jp/_res/projects/default_project/_page_/001/013/178/202611shiho.pdf"
 sha256: "3d427c80f9f4521509af8ab6d5aaa155a2c83363e4f728c7a5f704f987009150"

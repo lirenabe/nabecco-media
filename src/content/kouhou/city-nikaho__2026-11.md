@@ -1,10 +1,9 @@
 ---
-title: "にかほ市 広報 2026年11月号（No.500）"
+title: "にかほ市 広報 2026年11月号"
 description: "にかほ市の広報2026年11月号の要約。広報にかほ500号の特集の仁賀保高校の探究学習、古紙・あきビンの収集日変更、会計年度任用職員の募集、市営住宅等の入居者募集、児童虐待・DV防止、国民年金保険料控除証明書などを紹介します。"
 muniId: city-nikaho
 muniName: "にかほ市"
 yearMonth: "2026-11"
-issueNo: "500"
 listingUrl: "https://www.city.nikaho.akita.jp/soshikikarasagasu/sogoseisakuka/gyomuannai/2_1/2/kouhou2026/index.html"
 sourceUrl: "https://www.city.nikaho.akita.jp/material/files/group/8/kouhounikaho2026-11-01.pdf"
 sha256: "3ec0e8349a6f2a4a604fabac2f66f748c58fe5fdf95d629724d64662b1876e05"

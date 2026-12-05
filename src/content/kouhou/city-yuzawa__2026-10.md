@@ -1,10 +1,9 @@
 ---
-title: "湯沢市 広報 2026年10月号（Vol.402）"
+title: "湯沢市 広報 2026年10月号"
 description: "湯沢市の公式広報 2026年10月号の要約です。"
 muniId: city-yuzawa
 muniName: "湯沢市"
 yearMonth: "2026-10"
-issueNo: "402"
 listingUrl: "https://www.city-yuzawa.jp/life/5/46/274/"
 sourceUrl: "https://www.city-yuzawa.jp/uploaded/attachment/37640.pdf"
 sha256: "04c358aaf6305b8362003af9d5295610b2988338d5cdb6bf2351a29104c307fa"

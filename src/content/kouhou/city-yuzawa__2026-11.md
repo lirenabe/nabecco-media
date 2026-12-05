@@ -1,10 +1,9 @@
 ---
-title: "湯沢市 広報 2026年11月号（Vol.403）"
+title: "湯沢市 広報 2026年11月号"
 description: "湯沢市の広報2026年11月号の要約。11月22日開館の複合公共施設Yuinas（ゆいなす）、新しい湯沢図書館、終活講演会、糖尿病予防、奨学生募集、薪ストーブ補助金などを案内しています。"
 muniId: city-yuzawa
 muniName: "湯沢市"
 yearMonth: "2026-11"
-issueNo: "403"
 listingUrl: "https://www.city-yuzawa.jp/life/5/46/274/"
 sourceUrl: "https://www.city-yuzawa.jp/uploaded/attachment/37839.pdf"
 sha256: "20c4cfc92054977fff60dd2f71ba47f98caa75f1585a0c6af12a80b32d5c53a6"

@@ -1,10 +1,9 @@
 ---
-title: "小坂町 広報 2026年10月号（No.1205）"
+title: "小坂町 広報 2026年10月号"
 description: "小坂町の公式広報 2026年10月号の要約です。"
 muniId: town-kosaka
 muniName: "小坂町"
 yearMonth: "2026-10"
-issueNo: "1205"
 listingUrl: "https://www.town.kosaka.akita.jp/machinososhiki/somuka/somukanzaihan/9/r02koho_6/"
 sourceUrl: "https://www.town.kosaka.akita.jp/material/files/group/1/koho202610.pdf"
 sha256: "5eb1ea5d695aa0c056bcaa9113bebb888afb0cf8a64a2160326a0ce9a06c41a3"

@@ -1,10 +1,9 @@
 ---
-title: "藤里町 広報 2026年11月号（No.699）"
+title: "藤里町 広報 2026年11月号"
 description: "藤里町の広報2026年11月号の要約。秋田県育英会の首都圏学生寮入寮生募集、マイナンバーカードの休日手続き窓口、任期制自衛官の採用試験、わんにゃん推しパーツ総選挙、宝くじ助成備品の整備や冬の入浴事故防止、12月の休日当番医などを案内しています。"
 muniId: town-fujisato
 muniName: "藤里町"
 yearMonth: "2026-11"
-issueNo: "699"
 listingUrl: "https://www.town.fujisato.akita.jp/town/koho/koho_2026/"
 sourceUrl: "https://www.town.fujisato.akita.jp/up/files/town/koho/koho_2026/%E5%BA%83%E5%A0%B1%EF%BC%96%EF%BC%99%EF%BC%99%E5%8F%B7%EF%BC%88%E4%BB%A4%E5%92%8C%EF%BC%98%E5%B9%B4%EF%BC%91%EF%BC%91%E6%9C%88%E5%8F%B7%EF%BC%89R%20.pdf"
 sha256: "0694abe97b0db4a5d16aed5e904cc6b0e4d342147b871e29955b2ea2ef31b521"

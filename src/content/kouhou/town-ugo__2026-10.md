@@ -4,7 +4,6 @@ description: "羽後町の公式広報 2026年10月号の要約です。"
 muniId: town-ugo
 muniName: "羽後町"
 yearMonth: "2026-10"
-issueNo: ""
 listingUrl: "https://www.town.ugo.lg.jp/public/"
 sourceUrl: "https://www.town.ugo.lg.jp/uploads/public/file/543_f.pdf"
 sha256: "1c26c35f5366f0fdf8628370df9d36e2d28c38c63856fb720f8783ea2e3c046e"

@@ -1,10 +1,9 @@
 ---
-title: "潟上市 広報 2026年11月号（No.283）"
+title: "潟上市 広報 2026年11月号"
 description: "潟上市の公式広報 2026年11月号の要約です。"
 muniId: city-katagami
 muniName: "潟上市"
 yearMonth: "2026-11"
-issueNo: "283"
 listingUrl: "https://www.city.katagami.lg.jp/soshiki/somu/kikakuseisaku/kohotokei/kohokatagami/1115.html"
 sourceUrl: "https://www.city.katagami.lg.jp/material/files/group/1/katagami_283.pdf"
 sha256: "9a352d23f93b0ace006b1cabf8c58dd8df99122e6fa1b9087ef10de89045289d"

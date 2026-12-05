@@ -1,10 +1,9 @@
 ---
-title: "男鹿市 広報 2026年11月号（No.284）"
+title: "男鹿市 広報 2026年11月号"
 description: "男鹿市の広報2026年11月号の要約。公式LINEやマイナンバーカードなどデジタル特集、令和9年度の教育・保育施設入園申込（11月2日〜12月4日）、定期救命講習会、図書館や子育て支援の催しを案内しています。"
 muniId: city-oga
 muniName: "男鹿市"
 yearMonth: "2026-11"
-issueNo: "284"
 listingUrl: "https://www.city.oga.akita.jp/soshik/kikakuseisakuka/kohooga/8361.html"
 sourceUrl: "https://www.city.oga.akita.jp/material/files/group/1/kouhouR8-11.pdf"
 sha256: "78d963edf007b90b5ebb26c3b012eb6b5c898d88216a686bc3847dce0f5a783f"

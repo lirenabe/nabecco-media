@@ -1,10 +1,9 @@
 ---
-title: "美郷町 広報 2026年11月号（No.265）"
+title: "美郷町 広報 2026年11月号"
 description: "美郷町の公式広報 2026年11月号の要約です。"
 muniId: town-misato
 muniName: "美郷町"
 yearMonth: "2026-11"
-issueNo: "265"
 listingUrl: "https://www.town.misato.akita.jp/genre/chousei/kouhou/kouhoushi"
 sourceUrl: "https://www.town.misato.akita.jp/uploads/public/archive_0000003404_00/202611-koho-all.pdf"
 sha256: "8d5f6fee63fccb6411f8e31eb764d43215c4b8fb22b99cc1e1b210330f06785b"

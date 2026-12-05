@@ -1,10 +1,9 @@
 ---
-title: "仙北市 広報 2026年10月号（No.410）"
+title: "仙北市 広報 2026年10月号"
 description: "仙北市の公式広報 2026年10月号の要約です。"
 muniId: city-semboku
 muniName: "仙北市"
 yearMonth: "2026-10"
-issueNo: "410"
 listingUrl: "https://www.city.semboku.akita.jp/government/kouhou/back26index.html"
 sourceUrl: "https://www.city.semboku.akita.jp/government/kouhou/2026/11/koho2611_0140.pdf"
 sha256: "9d5168dbfa08c38fb525560563b5dda740ea2c65c28e8fa7bc3b050674b341db"

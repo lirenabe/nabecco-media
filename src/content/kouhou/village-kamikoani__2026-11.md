@@ -1,10 +1,9 @@
 ---
-title: "上小阿仁村 広報 2026年11月号（No.814）"
+title: "上小阿仁村 広報 2026年11月号"
 description: "上小阿仁村の広報2026年11月号の要約。第49回産業祭・産業文化祭の報告、かみこあに太鼓フェス2026、全村綱引大会、村営住宅・会計年度任用職員の募集などを案内しています。"
 muniId: village-kamikoani
 muniName: "上小阿仁村"
 yearMonth: "2026-11"
-issueNo: "814"
 listingUrl: "https://www.vill.kamikoani.akita.jp/Info/885"
 sourceUrl: "https://www.vill.kamikoani.akita.jp/div/kikaku/pdf/kouhou/202611kouhouAll.pdf"
 sha256: "58b00dc37814318e3c2e5653d05fd4149b92240faaca57f1162082393af31daf"

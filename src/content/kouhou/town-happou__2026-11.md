@@ -4,7 +4,6 @@ description: "八峰町の公式広報 2026年11月号の要約です。"
 muniId: town-happou
 muniName: "八峰町"
 yearMonth: "2026-11"
-issueNo: ""
 listingUrl: "https://www.town.happo.lg.jp/genre/kurashi/ghosei/koho"
 sourceUrl: "https://www.town.happo.lg.jp/uploads/public/archive_0000003034_00/11%E6%9C%88%E5%8F%B7.pdf"
 sha256: "32bdea4e3c025a7e6b00e9fe0ed18a01818bff0c07d148c3dd33bbc4424c0fca"

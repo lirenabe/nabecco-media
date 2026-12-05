@@ -31,12 +31,11 @@ npm run generate:kouhou-pages            # frontmatter・出典シェルを用�
 
 ```yaml
 ---
-title: "{自治体名} 広報 {YYYY}年{M}月号"   # No. が分かれば末尾に（No.N）
+title: "{自治体名} 広報 {YYYY}年{M}月号"   # 号番号（No. / Vol.）は付けない
 description: "{自治体名}の広報{YYYY}年{M}月号の要約。{案内の先頭数件を読点でつなぐ}"
 muniId: city-...
 muniName: "…"
 yearMonth: "YYYY-MM"
-issueNo: ""          # 分かれば数字のみ
 listingUrl: "…"
 sourceUrl: "…"       # PDF または公式号ページ
 sha256: "…"          # meta にあれば

@@ -4,7 +4,6 @@ description: "八峰町の広報2026年12月号の要約。除雪への協力と
 muniId: town-happou
 muniName: "八峰町"
 yearMonth: "2026-12"
-issueNo: ""
 listingUrl: "https://www.town.happo.lg.jp/genre/kurashi/ghosei/koho"
 sourceUrl: "https://www.town.happo.lg.jp/uploads/public/archive_0000003048_00/12%E6%9C%88%E5%8F%B7.pdf"
 sha256: "69d3dfa6042f80e34092f22e34cee29cf4461c7de0067ce3d5cb6dde256d1f05"

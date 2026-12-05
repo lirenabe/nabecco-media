@@ -1,10 +1,9 @@
 ---
-title: "五城目町 広報 2026年11月号（No.1107）"
+title: "五城目町 広報 2026年11月号"
 description: "五城目町の広報2026年11月号の要約。ごじょうめ子ども議会、町功労者表彰式、町職員採用試験と会計年度任用職員の募集、予約式乗合タクシー、五城目町文化祭の初開催、合同プレミアム商品券、郵便局の窓口休止時間などを紹介します。"
 muniId: town-gojome
 muniName: "五城目町"
 yearMonth: "2026-11"
-issueNo: "1107"
 listingUrl: "https://www.town.gojome.akita.jp/town/kouhou-sns/kouhou/2901"
 sourceUrl: "https://www.town.gojome.akita.jp/up/files/town/sosikiannai/machi/koho/koho1107_all.pdf"
 sha256: "9f6f6bc4c82afb996a00568eb12853eba7df433a4c0636f3f1fce7e910264368"
