@@ -423,8 +423,44 @@ def pick_photo(stem: str, heading: str, index: int) -> Path:
     }
     table = weekly if stem.startswith("weekly") else kouhou
     name = table.get(index, "akita-winter-street.jpg")
+    if stem.startswith("kouhou-"):
+        rest = stem[len("kouhou-") :]
+        muni = rest.rsplit("-", 2)[0]
+        muni_default = {
+            "city-akita": "akita-winter-street.jpg",
+            "city-katagami": "community-library.jpg",
+            "city-kazuno": "kazuno-kitaka-travelers.jpg",
+            "city-kitaakita": "kitaakita-kirakira-lights.jpg",
+            "city-nikaho": "akita-winter-street.jpg",
+            "city-odate": "akita-winter-street.jpg",
+            "city-oga": "akita-winter-street.jpg",
+            "city-semboku": "akita-winter-street.jpg",
+            "city-yokote": "yokote-blue-night.jpg",
+            "city-yurihonjo": "akita-winter-street.jpg",
+            "city-yuzawa": "yuzawa-yuinas-open.jpg",
+            "town-gojome": "akita-winter-street.jpg",
+            "town-hachirogata": "akita-winter-street.jpg",
+            "town-happou": "akita-winter-street.jpg",
+            "town-ikawa": "akita-winter-street.jpg",
+            "town-misato": "akita-winter-street.jpg",
+            "town-mitane": "akita-winter-street.jpg",
+            "town-ugo": "akita-winter-street.jpg",
+            "village-ogata": "community-library.jpg",
+        }.get(muni)
+        if muni_default:
+            name = muni_default
     # heading-based overrides
-    if "ふわふわ" in heading or "ドーム" in heading:
+    if "クリスマス動物園" in heading or "大森山" in heading:
+        name = "akita-omoriyama-christmas-zoo.jpg"
+    elif "きらきら" in heading or "コムコム" in heading:
+        name = "kitaakita-kirakira-lights.jpg"
+    elif "スカイロケッツ" in heading or "Vリーグ" in heading:
+        name = "yokote-skyrockets-vleague.jpg"
+    elif heading == "今週の秋田":
+        name = "akita-winter-street.jpg"
+    elif heading == "イベント情報":
+        name = "kitaakita-kirakira-lights.jpg"
+    elif "ふわふわ" in heading or "ドーム" in heading:
         name = "katagami-fuwafuwa-dome.jpg"
     elif "しげの" in heading or "原画" in heading or "増田" in heading:
         name = "yokote-shigeno-manga.jpg"
@@ -438,7 +474,7 @@ def pick_photo(stem: str, heading: str, index: int) -> Path:
         name = "kitaakita-demand-taxi.jpg"
     elif "消防" in heading or "119" in heading:
         name = "fire-command-center.jpg"
-    elif "ブルー" in heading or "暮らし" in heading:
+    elif "ブルー" in heading or (stem.startswith("weekly") and "暮らし" in heading):
         name = "yokote-blue-night.jpg"
     elif "除雪" in heading or "踏切" in heading or "冬の道" in heading:
         name = "akita-winter-street.jpg"
