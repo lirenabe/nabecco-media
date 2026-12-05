@@ -1,6 +1,8 @@
-# ニュース動画（音声＋静止画＋字幕）
+# ニュース動画（アニメのニュース画面＋音声＋字幕）
 
-週刊記事と（将来）広報要約を、ニュース読み上げ動画にするローカル工程です。サイトのビルドには含めません。YouTube 等への投稿用です。
+週刊記事と広報要約を、ニュース読み上げ動画にするローカル工程です。サイトのビルドには含めません。YouTube 等への投稿用です。
+
+新規に作る動画はアニメ版だけです。すでに生成済みのスライド版 MP4 は残し、上書きしません。スタジオの人物・ロゴ・画面枠は動画共通の素材として一度用意し、号ごとに写真と字幕と音声を載せます。
 
 ## 方針
 
@@ -9,7 +11,8 @@
 | 記事（weekly） | **vol.4 から** | `提供：なべっこ` |
 | 広報（kouhou） | **2026年12月号から** | `提供：なべっこ（自治体広報をもとに要約）` |
 
-- 映像は**完全静止**（ズーム・パンなし）
+- 画面の写真は静止画のまま、話題の切り替わりで入れ替える（ズーム・パンなし）
+- 読み上げに合わせて口と目が動き、開始と終了で会釈する
 - 音声は Google Cloud Text-to-Speech（Cloud Console で発行した API キー）
 - 読み上げは女性 `ja-JP-Neural2-B` と男性 `ja-JP-Neural2-D` を話題ごとに交代する。最初の話題までは女性ひとり。週刊の「今週の秋田」「イベント情報」は段落（話題）ごとに交代する。`--no-alternate-voices` で従来どおり女性1声
 - 字幕は焼き込み
@@ -20,11 +23,13 @@
 
 | パス | 内容 | Git |
 | :--- | :--- | :--- |
-| `scripts/video/build.py` | 生成スクリプト | 追跡 |
+| `scripts/video/anime.py` | 新規動画の生成。共通スタジオ素材＋号ごとの写真・字幕・音声 | 追跡 |
+| `scripts/video/build.py` | 以前のスライド版。新規生成では使わない | 追跡 |
 | `scripts/video/upload.py` | YouTube アップロード（予約公開可） | 追跡 |
 | `dict/tts-akita-municipalities.yml` | 自治体の正しい読み（TTS 用。字幕は漢字のまま） | 追跡 |
 | `data/video/scripts/` | 読み上げ原稿（`weekly-volN.txt` など） | 非追跡 |
-| `data/video/stills/` | 右パネル用写真 | 非追跡 |
+| `data/video/stills/` | はめ込み写真 | 非追跡 |
+| `data/video/anime/` | アニメ版の共通スタジオ素材（人物プレート、ロゴ入り背景） | 非追跡 |
 | `data/video/out/` | 完成 MP4 | 非追跡 |
 | `data/video/work/` ほか | 中間生成物 | 非追跡 |
 | `secrets/youtube/` | OAuth クライアント／トークン | 非追跡 |
@@ -58,20 +63,25 @@ YouTube 投稿は OAuth が必要です。Cloud Console で YouTube Data API v3 
 # 読み上げ原稿を用意（セクションは --- 区切り、先頭行 # 見出し）
 # data/video/scripts/weekly-vol4.txt
 
-npm run video -- --kind weekly --vol 4 --eyebrow "第4号　2026年11月21日"
+# 共通スタジオ素材（人物・ロゴ・画面枠）。素材が同じなら省略できる
+npm run video -- --prepare
+
+npm run video -- --kind weekly --vol 4
 
 # 音声から作り直すとき（声の割り当てを変えたあとも --force-tts）
-npm run video -- --kind weekly --vol 4 --eyebrow "第4号　2026年11月21日" --force-tts
+npm run video -- --kind weekly --vol 4 --force-tts
 ```
 
-出力: `data/video/out/weekly-vol4.mp4`
+出力: `data/video/out/weekly-vol4-anime.mp4`  
+`npm run video:anime` も同じ生成です。既存のスライド版 `weekly-vol4.mp4` は上書きしません。画面の写真は話題の切り替わりで静止画のまま入れ替わります。
 
 広報は 12 月号以降、`data/video/scripts/` に原稿を置いてから次を実行します。
 
 ```bash
-npm run video -- --kind kouhou --script kouhou-….txt --eyebrow "○○市　2026年12月号"
+npm run video -- --kind kouhou --script kouhou-….txt
 ```
 
+出力: `data/video/out/<script-stem>-anime.mp4`  
 （現状 `--kind kouhou` は `--script` 必須。運用開始後に引数を足してよい。）
 
 ## 原稿の型
