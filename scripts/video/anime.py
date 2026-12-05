@@ -10,7 +10,6 @@ import argparse
 import hashlib
 import json
 import math
-import shutil
 import struct
 import subprocess
 import sys
@@ -30,7 +29,6 @@ SOURCE = ANIME / "source"
 PLATES = ANIME / "plates"
 MANIFEST = ANIME / "manifest.json"
 LOGO_PATH = REPO / "public" / "logo-header.png"
-TRIAL = DATA / "work" / "gemini-trial"
 
 W, H = 1920, 1080
 FPS = slide.FPS
@@ -59,14 +57,14 @@ PLATE_NAMES = (
     "male_talk_female_blink",
     "bow",
 )
-SOURCE_FILES = {
-    "base.jpg": TRIAL / "trial-studio-v9.jpg",
-    "female_open.jpg": TRIAL / "variants" / "female_open.jpg",
-    "male_open.jpg": TRIAL / "variants" / "male_open.jpg",
-    "female_blink.jpg": TRIAL / "variants" / "female_blink.jpg",
-    "male_blink.jpg": TRIAL / "variants" / "male_blink.jpg",
-    "bow.jpg": TRIAL / "variants" / "bow_full.jpg",
-}
+SOURCE_FILES = (
+    "base.jpg",
+    "female_open.jpg",
+    "male_open.jpg",
+    "female_blink.jpg",
+    "male_blink.jpg",
+    "bow.jpg",
+)
 
 
 def sha256(path: Path) -> str:
@@ -78,16 +76,7 @@ def sha256(path: Path) -> str:
 
 
 def ensure_source() -> None:
-    SOURCE.mkdir(parents=True, exist_ok=True)
-    missing = []
-    for name, fallback in SOURCE_FILES.items():
-        dest = SOURCE / name
-        if dest.is_file():
-            continue
-        if fallback.is_file():
-            shutil.copy2(fallback, dest)
-            continue
-        missing.append(name)
+    missing = [name for name in SOURCE_FILES if not (SOURCE / name).is_file()]
     if missing:
         raise SystemExit(
             "anime source stills missing: "
