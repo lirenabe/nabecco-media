@@ -100,6 +100,14 @@ def parse_publish_at(raw: str) -> str:
     return utc.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def default_video_path(stem: str) -> Path:
+    """New videos are anime. Already generated slide MP4s stay the fallback."""
+    anime = DATA_OUT / f"{stem}-anime.mp4"
+    if anime.is_file():
+        return anime
+    return DATA_OUT / f"{stem}.mp4"
+
+
 def resolve_video_file(args: argparse.Namespace) -> Path:
     if args.file:
         path = Path(args.file)
@@ -107,14 +115,14 @@ def resolve_video_file(args: argparse.Namespace) -> Path:
     elif args.kind == "weekly":
         if args.vol is None:
             raise SystemExit("--vol is required with --kind weekly")
-        path = DATA_OUT / f"weekly-vol{args.vol}.mp4"
+        path = default_video_path(f"weekly-vol{args.vol}")
     elif args.kind == "kouhou":
         if not args.script_stem:
             raise SystemExit(
                 "kouhou upload needs --file … or --script-stem matching "
-                "data/video/out/<stem>.mp4"
+                "data/video/out/<stem>-anime.mp4"
             )
-        path = DATA_OUT / f"{args.script_stem}.mp4"
+        path = default_video_path(args.script_stem)
     else:
         raise SystemExit("Pass --file, or --kind weekly --vol N")
 
@@ -235,7 +243,10 @@ def set_thumbnail(youtube, video_id: str, thumb_path: Path) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Upload nabecco news video to YouTube")
-    p.add_argument("--file", help="Path to MP4 (default: data/video/out/weekly-volN.mp4)")
+    p.add_argument(
+        "--file",
+        help="Path to MP4 (default: data/video/out/weekly-volN-anime.mp4, or the existing slide MP4)",
+    )
     p.add_argument("--kind", choices=("weekly", "kouhou"), help="Convenience naming for defaults")
     p.add_argument("--vol", type=int, help="Issue number when --kind weekly")
     p.add_argument("--script-stem", help="Out file stem when --kind kouhou (without .mp4)")
