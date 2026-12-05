@@ -11,6 +11,7 @@
 
 - 映像は**完全静止**（ズーム・パンなし）
 - 音声は Google Cloud Text-to-Speech（Cloud Console で発行した API キー）
+- 読み上げは女性 `ja-JP-Neural2-B` と男性 `ja-JP-Neural2-D` を話題ごとに交代する。最初の話題までは女性ひとり。週刊の「今週の秋田」「イベント情報」は段落（話題）ごとに交代する。`--no-alternate-voices` で従来どおり女性1声
 - 字幕は焼き込み
 - はめ込み写真は `data/video/stills/`（ローカル。gitignore）
 - 自治体名の読みは [`dict/tts-akita-municipalities.yml`](../dict/tts-akita-municipalities.yml) を SSML `<sub alias>` で適用（例: 藤里町 → ふじさとまち）。字幕・画面の漢字表記はそのまま
@@ -59,7 +60,7 @@ YouTube 投稿は OAuth が必要です。Cloud Console で YouTube Data API v3 
 
 npm run video -- --kind weekly --vol 4 --eyebrow "第4号　2026年11月21日"
 
-# 音声から作り直すとき
+# 音声から作り直すとき（声の割り当てを変えたあとも --force-tts）
 npm run video -- --kind weekly --vol 4 --eyebrow "第4号　2026年11月21日" --force-tts
 ```
 

@@ -35,8 +35,13 @@ FFPROBE = _require_bin("ffprobe")
 
 VOICE_NAME = "ja-JP-Neural2-B"
 VOICE_LANG = "ja-JP"
+# Confirmed pairing: Neural2-B (female) + Neural2-D (male).
+VOICE_FEMALE = "ja-JP-Neural2-B"
+VOICE_MALE = "ja-JP-Neural2-D"
 FPS = 25
 GAP_SEC = 0.85  # pause between sections
+INNER_GAP_SEC = 0.45  # pause between inner topics in weekly roundups
+INNER_SPLIT_HEADINGS = {"今週の秋田", "イベント情報"}
 
 # Japanese-capable fonts (first existing wins). Override with NABECCO_VIDEO_FONT.
 _FONT_CANDIDATES = (
@@ -185,11 +190,48 @@ def ssml_escape_with_readings(text: str, readings: dict[str, str]) -> str:
     return "".join(parts)
 
 
+LEAD_IN_HEADINGS = {"オープニング", "ヘッドライン"}
+
+
+def first_topic_index(sections: list[Section]) -> int:
+    for i, sec in enumerate(sections):
+        if sec.heading not in LEAD_IN_HEADINGS:
+            return i
+    return 0
+
+
+def voice_for_section(
+    index: int,
+    alternate_voices: bool,
+    first_topic_idx: int = 0,
+    female_voice: str = VOICE_FEMALE,
+) -> str:
+    if not alternate_voices:
+        return VOICE_NAME
+    if index <= first_topic_idx:
+        return female_voice
+    offset = index - first_topic_idx - 1
+    return VOICE_MALE if offset % 2 == 0 else female_voice
+
+
+def other_voice(voice_name: str, female_voice: str = VOICE_FEMALE) -> str:
+    return VOICE_MALE if voice_name == female_voice else female_voice
+
+
+def split_roundup_chunks(body: str) -> list[str]:
+    """Split a weekly roundup into intro+first topic, then later paragraphs."""
+    paras = [ln.strip() for ln in body.splitlines() if ln.strip()]
+    if len(paras) <= 1:
+        return paras or [body.strip()]
+    return [paras[0] + paras[1], *paras[2:]]
+
+
 def synthesize(
     text: str,
     api_key: str,
     out_mp3: Path,
     readings: dict[str, str] | None = None,
+    voice_name: str | None = None,
 ) -> None:
     if readings is None:
         readings = load_tts_readings()
@@ -201,14 +243,18 @@ def synthesize(
         if i < len(sentences) - 1:
             parts.append('<break time="650ms"/>')
     ssml = "<speak>" + "".join(parts) + "</speak>"
+    chosen = voice_name or VOICE_NAME
+    audio_config = {
+        "audioEncoding": "MP3",
+        "speakingRate": 0.96,
+    }
+    # Chirp 3 HD rejects pitch; Neural2 / WaveNet keep the current slight drop.
+    if "Chirp3-HD" not in chosen:
+        audio_config["pitch"] = -1.0
     body = {
         "input": {"ssml": ssml},
-        "voice": {"languageCode": VOICE_LANG, "name": VOICE_NAME},
-        "audioConfig": {
-            "audioEncoding": "MP3",
-            "speakingRate": 0.96,
-            "pitch": -1.0,
-        },
+        "voice": {"languageCode": VOICE_LANG, "name": chosen},
+        "audioConfig": audio_config,
     }
     url = f"https://texttospeech.googleapis.com/v1/text:synthesize?key={api_key}"
     req = urllib.request.Request(
@@ -639,9 +685,13 @@ def build_one(
     credit: str,
     api_key: str,
     force_tts: bool = True,
+    alternate_voices: bool = True,
+    out_stem: str | None = None,
+    female_voice: str = VOICE_FEMALE,
 ) -> Path:
     sections = parse_script(script_path)
-    stem = script_path.stem
+    photo_stem = script_path.stem
+    stem = out_stem or photo_stem
     work = DATA / "work" / stem
     work.mkdir(parents=True, exist_ok=True)
     for sub in ("images", "audio", "subs", "out", "stills", "scripts"):
@@ -656,22 +706,77 @@ def build_one(
     cues: list[tuple[float, float, str]] = []
     t_cursor = 0.0
     silence = work / "silence.mp3"
+    inner_silence = work / "inner_silence.mp3"
     make_silence(silence, GAP_SEC)
+    make_silence(inner_silence, INNER_GAP_SEC)
+    first_topic_idx = first_topic_index(sections)
+    if alternate_voices:
+        print(
+            f"[{stem}] same voice through first topic: "
+            f"{sections[first_topic_idx].heading}"
+        )
 
     for i, sec in enumerate(sections):
         print(f"[{stem}] section {i + 1}/{len(sections)}: {sec.heading}")
         clip_mp3 = work / f"sec_{i:02d}.mp3"
-        if force_tts or not clip_mp3.exists():
-            synthesize(sec.speak_text, api_key, clip_mp3, readings=readings)
+        voice_name = voice_for_section(
+            i, alternate_voices, first_topic_idx, female_voice=female_voice
+        )
+        split_inner = (
+            alternate_voices
+            and photo_stem.startswith("weekly")
+            and sec.heading in INNER_SPLIT_HEADINGS
+        )
+        section_cues: list[tuple[float, float, str]] = []
+        if split_inner:
+            chunks = split_roundup_chunks(sec.body)
+            inner_parts: list[Path] = []
+            inner_t = 0.0
+            for j, chunk in enumerate(chunks):
+                chunk_voice = (
+                    voice_name if j % 2 == 0 else other_voice(voice_name, female_voice)
+                )
+                chunk_mp3 = work / f"sec_{i:02d}_{j:02d}.mp3"
+                if force_tts or not chunk_mp3.exists():
+                    print(f"[{stem}] inner {j + 1}/{len(chunks)} voice {chunk_voice}")
+                    synthesize(
+                        chunk,
+                        api_key,
+                        chunk_mp3,
+                        readings=readings,
+                        voice_name=chunk_voice,
+                    )
+                chunk_dur = audio_duration(chunk_mp3)
+                section_cues.extend(
+                    cues_for_section(chunk, t_cursor + inner_t, chunk_dur)
+                )
+                inner_parts.append(chunk_mp3)
+                inner_t += chunk_dur
+                if j < len(chunks) - 1:
+                    inner_parts.append(inner_silence)
+                    inner_t += INNER_GAP_SEC
+            concat_audio(inner_parts, clip_mp3)
+        elif force_tts or not clip_mp3.exists():
+            print(f"[{stem}] voice {voice_name}")
+            synthesize(
+                sec.speak_text,
+                api_key,
+                clip_mp3,
+                readings=readings,
+                voice_name=voice_name,
+            )
         dur = audio_duration(clip_mp3)
 
         slide = DATA / "images" / f"{stem}_{i:02d}.png"
-        photo = pick_photo(stem, sec.heading, i)
+        photo = pick_photo(photo_stem, sec.heading, i)
         make_slide(slide, brand, sec.heading, eyebrow, photo, credit)
         clip_mp4 = work / f"sec_{i:02d}.mp4"
         render_slide_clip(slide, dur, clip_mp4)
 
-        cues.extend(cues_for_section(sec.speak_text, t_cursor, dur))
+        if section_cues:
+            cues.extend(section_cues)
+        else:
+            cues.extend(cues_for_section(sec.speak_text, t_cursor, dur))
         audio_parts.append(clip_mp3)
         video_parts.append(clip_mp4)
         t_cursor += dur
@@ -713,6 +818,21 @@ def main() -> None:
     )
     parser.add_argument("--eyebrow", default="", help="on-screen subtitle under heading")
     parser.add_argument("--force-tts", action="store_true", help="regenerate section audio")
+    parser.add_argument(
+        "--alternate-voices",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="alternate Neural2-B / Neural2-D (default: on). --no-alternate-voices keeps one voice",
+    )
+    parser.add_argument(
+        "--out-stem",
+        help="write work/images/audio/out under this stem instead of the script stem",
+    )
+    parser.add_argument(
+        "--female-voice",
+        default=VOICE_FEMALE,
+        help="female voice name used when alternating (default: ja-JP-Neural2-B)",
+    )
     args = parser.parse_args()
 
     api_key = load_api_key()
@@ -740,13 +860,22 @@ def main() -> None:
         credit = "提供：なべっこ（自治体広報をもとに要約）"
         eyebrow = args.eyebrow or ""
 
+    if args.out_stem:
+        protected = DATA / "out" / f"{script_path.stem}.mp4"
+        dest = DATA / "out" / f"{args.out_stem}.mp4"
+        if dest.resolve() == protected.resolve():
+            raise SystemExit("--out-stem must differ from the existing script stem")
+
     out = build_one(
         script_path=script_path,
         brand=brand,
         eyebrow=eyebrow,
         credit=credit,
         api_key=api_key,
-        force_tts=args.force_tts,
+        force_tts=args.force_tts or bool(args.out_stem),
+        alternate_voices=args.alternate_voices,
+        out_stem=args.out_stem,
+        female_voice=args.female_voice,
     )
     print(f"done: {out}")
 
