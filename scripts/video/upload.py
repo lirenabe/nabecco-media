@@ -108,6 +108,14 @@ def default_video_path(stem: str) -> Path:
     return DATA_OUT / f"{stem}.mp4"
 
 
+def video_stem_from_path(path: Path) -> str:
+    """Strip .mp4 and optional -anime suffix → script stem."""
+    stem = path.stem
+    if stem.endswith("-anime"):
+        return stem[: -len("-anime")]
+    return stem
+
+
 def resolve_video_file(args: argparse.Namespace) -> Path:
     if args.file:
         path = Path(args.file)
@@ -131,15 +139,102 @@ def resolve_video_file(args: argparse.Namespace) -> Path:
     return path
 
 
-def default_title(args: argparse.Namespace) -> str:
+def load_municipality_names() -> dict[str, str]:
+    """id → display name from sources/municipalities.yaml (no PyYAML)."""
+    path = REPO / "sources" / "municipalities.yaml"
+    if not path.is_file():
+        return {}
+    names: dict[str, str] = {}
+    current_id: str | None = None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if stripped.startswith("- id:"):
+            current_id = stripped.split(":", 1)[1].strip().strip('"').strip("'")
+        elif current_id and stripped.startswith("name:"):
+            names[current_id] = stripped.split(":", 1)[1].strip().strip('"').strip("'")
+            current_id = None
+    return names
+
+
+def parse_kouhou_stem(stem: str) -> tuple[str, int, int] | None:
+    """kouhou-<muniId>-YYYY-MM → (muniId, year, month)."""
+    if not stem.startswith("kouhou-"):
+        return None
+    rest = stem[len("kouhou-") :]
+    parts = rest.rsplit("-", 2)
+    if len(parts) != 3:
+        return None
+    muni_id, year_s, month_s = parts
+    if not (year_s.isdigit() and month_s.isdigit() and len(year_s) == 4 and len(month_s) == 2):
+        return None
+    year, month = int(year_s), int(month_s)
+    if not (1 <= month <= 12):
+        return None
+    return muni_id, year, month
+
+
+def default_kouhou_title(stem: str) -> str:
+    parsed = parse_kouhou_stem(stem)
+    if not parsed:
+        raise SystemExit(
+            f"Cannot derive kouhou title from stem {stem!r}. "
+            "Expected kouhou-<muniId>-YYYY-MM, or pass --title."
+        )
+    muni_id, year, month = parsed
+    name = load_municipality_names().get(muni_id)
+    if not name:
+        raise SystemExit(
+            f"Unknown municipality id {muni_id!r} in stem {stem!r}. "
+            "Check sources/municipalities.yaml, or pass --title."
+        )
+    return f"{name} 広報 {year}年{month}月号｜なべっこニュース"
+
+
+def default_title(args: argparse.Namespace, file_path: Path) -> str:
     if args.title:
         return args.title
     if args.kind == "weekly" and args.vol is not None:
         return f"なべっこニュース 第{args.vol}号"
-    raise SystemExit("--title is required (or use --kind weekly --vol N for a default)")
+    if args.kind == "kouhou" or (args.script_stem and args.script_stem.startswith("kouhou-")):
+        stem = args.script_stem or video_stem_from_path(file_path)
+        return default_kouhou_title(stem)
+    # --file only: try weekly / kouhou stem from filename
+    stem = video_stem_from_path(file_path)
+    if stem.startswith("weekly-vol"):
+        vol_s = stem[len("weekly-vol") :]
+        if vol_s.isdigit():
+            return f"なべっこニュース 第{vol_s}号"
+    if stem.startswith("kouhou-"):
+        return default_kouhou_title(stem)
+    raise SystemExit(
+        "--title is required (or use --kind weekly --vol N / "
+        "--kind kouhou --script-stem kouhou-<muniId>-YYYY-MM)"
+    )
+
+def resolve_weekly_vol(args: argparse.Namespace, file_path: Path) -> int | None:
+    if args.kind == "weekly" and args.vol is not None:
+        return args.vol
+    if args.vol is not None:
+        return args.vol
+    stem = video_stem_from_path(file_path)
+    if stem.startswith("weekly-vol"):
+        vol_s = stem[len("weekly-vol") :]
+        if vol_s.isdigit():
+            return int(vol_s)
+    return None
 
 
-def default_description(args: argparse.Namespace) -> str:
+def resolve_kouhou_stem(args: argparse.Namespace, file_path: Path) -> str | None:
+    if args.script_stem and args.script_stem.startswith("kouhou-"):
+        return args.script_stem
+    stem = video_stem_from_path(file_path)
+    if stem.startswith("kouhou-"):
+        return stem
+    return None
+
+
+def default_description(args: argparse.Namespace, file_path: Path) -> str:
+    """Locked YouTube description templates (weekly → 記事 URL; kouhou → 要約 URL)."""
     if args.description is not None:
         return args.description
     lines = [
@@ -148,12 +243,29 @@ def default_description(args: argparse.Namespace) -> str:
         "▼ サイト",
         "https://nabecco.media/",
     ]
-    if args.kind == "weekly" and args.vol is not None:
+    vol = resolve_weekly_vol(args, file_path)
+    kouhou_stem = resolve_kouhou_stem(args, file_path)
+    if vol is not None:
         lines.extend(
             [
                 "",
                 "▼ この号の記事",
-                f"https://nabecco.media/issues/vol-{args.vol}/",
+                f"https://nabecco.media/issues/vol-{vol}/",
+            ]
+        )
+    elif kouhou_stem is not None:
+        parsed = parse_kouhou_stem(kouhou_stem)
+        if not parsed:
+            raise SystemExit(
+                f"Cannot derive kouhou description URL from stem {kouhou_stem!r}. "
+                "Expected kouhou-<muniId>-YYYY-MM, or pass --description."
+            )
+        muni_id, year, month = parsed
+        lines.extend(
+            [
+                "",
+                "▼ この号の要約",
+                f"https://nabecco.media/kouhou/{muni_id}/{year}-{month:02d}/",
             ]
         )
     lines.extend(
@@ -306,8 +418,8 @@ def main() -> None:
         return
 
     file_path = resolve_video_file(args)
-    title = default_title(args)
-    description = default_description(args)
+    title = default_title(args, file_path)
+    description = default_description(args, file_path)
     publish_at = parse_publish_at(args.publish_at) if args.publish_at else None
     tags = [t.strip() for t in args.tags.split(",") if t.strip()] or None
     synthetic = not args.no_synthetic
