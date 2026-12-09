@@ -120,6 +120,38 @@ npm run video:upload -- --kind weekly --vol 4 --publish-at "2026-12-01T18:00:00+
 ```
 
 - `--publish-at` あり → `privacy=private` 必須。指定時刻に公開
-- デフォルト題名: `なべっこニュース 第N号`／概要にサイトと号 URL
+- デフォルト題名（`--title` で上書き可）:
+  - 記事（weekly）: `なべっこニュース 第N号`
+  - 広報（kouhou）: `{自治体名} 広報 {YYYY}年{M}月号｜なべっこニュース`  
+    （例: `北秋田市 広報 2026年12月号｜なべっこニュース`。`--script-stem` / ファイル名の `kouhou-<muniId>-YYYY-MM` と `sources/municipalities.yaml` から組み立て）
+- 概要（説明欄）デフォルトは下記の型で固定（`--description` で上書き可）
 - デフォルトで `containsSyntheticMedia` を立てる（TTS・AI ビジュアル想定）。不要なら `--no-synthetic`
 - サムネは `--thumbnail path.jpg`（チャンネルの電話認証が必要な場合あり）
+
+### 説明欄デフォルト（記事）
+
+```
+秋田の地域メディア「なべっこ」のニュース動画です。
+
+▼ サイト
+https://nabecco.media/
+
+▼ この号の記事
+https://nabecco.media/issues/vol-N/
+
+日程・料金などの確定情報は、各公式の原本でご確認ください。
+```
+
+### 説明欄デフォルト（広報）
+
+```
+秋田の地域メディア「なべっこ」のニュース動画です。
+
+▼ サイト
+https://nabecco.media/
+
+▼ この号の要約
+https://nabecco.media/kouhou/<muniId>/YYYY-MM/
+
+日程・料金などの確定情報は、各公式の原本でご確認ください。
+```
