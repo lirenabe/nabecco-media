@@ -4,7 +4,7 @@ pubDate: 2026-12-12
 vol: 7
 description: 千秋美術館の北欧のうつわ、後生掛のスノーシュー、増田の花村えい子展
 image: /images/generated/vol-7/akita-senshu-gustavsberg.jpg
-draft: true
+draft: false
 ---
 
 # 千秋美術館の北欧のうつわは、20日まで
