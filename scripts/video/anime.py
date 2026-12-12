@@ -1,8 +1,5 @@
 #!/usr/bin/env python3
-"""Anime newscast: reusable studio plates, then per-video stills, captions, and audio.
-
-Does not rewrite the slide videos from build.py.
-"""
+"""Anime newscast: reusable studio plates, then per-video stills, captions, and audio."""
 
 from __future__ import annotations
 
@@ -20,10 +17,10 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
-import build as slide  # noqa: E402
+import common as shared  # noqa: E402
 
-DATA = slide.DATA
-REPO = slide.REPO
+DATA = shared.DATA
+REPO = shared.REPO
 ANIME = DATA / "anime"
 SOURCE = ANIME / "source"
 PLATES = ANIME / "plates"
@@ -31,7 +28,7 @@ MANIFEST = ANIME / "manifest.json"
 LOGO_PATH = REPO / "public" / "logo-header.png"
 
 W, H = 1920, 1080
-FPS = slide.FPS
+FPS = shared.FPS
 BOW_SEC = 1.45
 # No on-screen credit bar (logo is enough). Keep 0 so studio uses full frame height.
 FOOTER_H = 0
@@ -308,7 +305,7 @@ def load_plates() -> dict[str, bytes]:
 
 
 def section_audio_paths(
-    sections: list[slide.Section],
+    sections: list[shared.Section],
     work: Path,
     *,
     weekly: bool,
@@ -319,10 +316,10 @@ def section_audio_paths(
         split = (
             alternate_voices
             and weekly
-            and sec.heading in slide.INNER_SPLIT_HEADINGS
+            and sec.heading in shared.INNER_SPLIT_HEADINGS
         )
         if split:
-            chunks = slide.split_roundup_chunks(sec.body)
+            chunks = shared.split_roundup_chunks(sec.body)
             for j, _chunk in enumerate(chunks):
                 paths.append(work / f"sec_{i:02d}_{j:02d}.mp3")
         else:
@@ -331,7 +328,7 @@ def section_audio_paths(
 
 
 def ensure_audio(
-    sections: list[slide.Section],
+    sections: list[shared.Section],
     work: Path,
     *,
     weekly: bool,
@@ -345,40 +342,40 @@ def ensure_audio(
     if not force_tts and all(path.is_file() for path in needed):
         print(f"reuse audio {work}")
         return
-    api_key = slide.load_api_key()
-    readings = slide.load_tts_readings()
-    first_topic_idx = slide.first_topic_index(sections)
+    api_key = shared.load_api_key()
+    readings = shared.load_tts_readings()
+    first_topic_idx = shared.first_topic_index(sections)
     work.mkdir(parents=True, exist_ok=True)
     for i, sec in enumerate(sections):
-        voice = slide.voice_for_section(
+        voice = shared.voice_for_section(
             i, alternate_voices, first_topic_idx, female_voice=female_voice
         )
         split = (
             alternate_voices
             and weekly
-            and sec.heading in slide.INNER_SPLIT_HEADINGS
+            and sec.heading in shared.INNER_SPLIT_HEADINGS
         )
         if split:
-            chunks = slide.split_roundup_chunks(sec.body)
+            chunks = shared.split_roundup_chunks(sec.body)
             for j, chunk in enumerate(chunks):
-                chunk_voice = voice if j % 2 == 0 else slide.other_voice(voice, female_voice)
+                chunk_voice = voice if j % 2 == 0 else shared.other_voice(voice, female_voice)
                 out = work / f"sec_{i:02d}_{j:02d}.mp3"
                 if force_tts or not out.is_file():
                     print(f"tts {out.name} {chunk_voice}")
-                    slide.synthesize(
+                    shared.synthesize(
                         chunk, api_key, out, readings=readings, voice_name=chunk_voice
                     )
         else:
             out = work / f"sec_{i:02d}.mp3"
             if force_tts or not out.is_file():
                 print(f"tts {out.name} {voice}")
-                slide.synthesize(
+                shared.synthesize(
                     sec.speak_text, api_key, out, readings=readings, voice_name=voice
                 )
 
 
 def speech_parts(
-    sections: list[slide.Section],
+    sections: list[shared.Section],
     work: Path,
     *,
     weekly: bool,
@@ -387,18 +384,18 @@ def speech_parts(
     silence = work / "silence.mp3"
     inner_silence = work / "inner_silence.mp3"
     if not silence.is_file():
-        slide.make_silence(silence, slide.GAP_SEC)
+        shared.make_silence(silence, shared.GAP_SEC)
     if not inner_silence.is_file():
-        slide.make_silence(inner_silence, slide.INNER_GAP_SEC)
+        shared.make_silence(inner_silence, shared.INNER_GAP_SEC)
     parts: list[Path] = []
     for i, sec in enumerate(sections):
         split = (
             alternate_voices
             and weekly
-            and sec.heading in slide.INNER_SPLIT_HEADINGS
+            and sec.heading in shared.INNER_SPLIT_HEADINGS
         )
         if split:
-            chunks = slide.split_roundup_chunks(sec.body)
+            chunks = shared.split_roundup_chunks(sec.body)
             for j, _chunk in enumerate(chunks):
                 parts.append(work / f"sec_{i:02d}_{j:02d}.mp3")
                 if j < len(chunks) - 1:
@@ -411,7 +408,7 @@ def speech_parts(
 
 
 def speaker_and_photos(
-    sections: list[slide.Section],
+    sections: list[shared.Section],
     work: Path,
     photo_stem: str,
     *,
@@ -424,43 +421,43 @@ def speaker_and_photos(
     list[tuple[float, float, str]],
     list[tuple[float, float, str]],
 ]:
-    first_topic_idx = slide.first_topic_index(sections)
+    first_topic_idx = shared.first_topic_index(sections)
     speakers: list[tuple[float, float, str]] = []
     photos: list[tuple[float, float, Path]] = []
     headings: list[tuple[float, float, str]] = []
     cues: list[tuple[float, float, str]] = []
     t = BOW_SEC
     for i, sec in enumerate(sections):
-        voice = slide.voice_for_section(
+        voice = shared.voice_for_section(
             i, alternate_voices, first_topic_idx, female_voice=female_voice
         )
         split = (
             alternate_voices
             and weekly
-            and sec.heading in slide.INNER_SPLIT_HEADINGS
+            and sec.heading in shared.INNER_SPLIT_HEADINGS
         )
-        photo = slide.pick_photo(photo_stem, sec.heading, i)
+        photo = shared.pick_photo(photo_stem, sec.heading, i)
         section_start = t
         if split:
-            chunks = slide.split_roundup_chunks(sec.body)
+            chunks = shared.split_roundup_chunks(sec.body)
             for j, chunk in enumerate(chunks):
-                chunk_voice = voice if j % 2 == 0 else slide.other_voice(voice, female_voice)
-                dur = slide.audio_duration(work / f"sec_{i:02d}_{j:02d}.mp3")
+                chunk_voice = voice if j % 2 == 0 else shared.other_voice(voice, female_voice)
+                dur = shared.audio_duration(work / f"sec_{i:02d}_{j:02d}.mp3")
                 who = "female" if chunk_voice == female_voice else "male"
                 speakers.append((t, t + dur, who))
-                cues.extend(slide.cues_for_section(chunk, t, dur))
+                cues.extend(shared.cues_for_section(chunk, t, dur))
                 t += dur
                 if j < len(chunks) - 1:
-                    t += slide.INNER_GAP_SEC
+                    t += shared.INNER_GAP_SEC
         else:
-            dur = slide.audio_duration(work / f"sec_{i:02d}.mp3")
+            dur = shared.audio_duration(work / f"sec_{i:02d}.mp3")
             who = "female" if voice == female_voice else "male"
             if not alternate_voices:
                 who = "female"
             speakers.append((t, t + dur, who))
-            cues.extend(slide.cues_for_section(sec.speak_text, t, dur))
+            cues.extend(shared.cues_for_section(sec.speak_text, t, dur))
             t += dur
-        hold_end = t + (slide.GAP_SEC if i < len(sections) - 1 else 0.0)
+        hold_end = t + (shared.GAP_SEC if i < len(sections) - 1 else 0.0)
         span_start = 0.0 if i == 0 else section_start
         photos.append((span_start, hold_end, photo))
         headings.append((span_start, hold_end, sec.heading))
@@ -504,7 +501,7 @@ def bow_state(t: float, total: float) -> str | None:
 def wav_rms(audio: Path, work: Path) -> list[float]:
     wav_path = work / "audio.wav"
     subprocess.run(
-        [slide.FFMPEG, "-y", "-i", str(audio), "-ac", "1", "-ar", "16000", str(wav_path)],
+        [shared.FFMPEG, "-y", "-i", str(audio), "-ac", "1", "-ar", "16000", str(wav_path)],
         check=True,
         capture_output=True,
     )
@@ -534,7 +531,7 @@ def render_base(
     thresh = voiced[int(len(voiced) * 0.28)] if voiced else 400
     proc = subprocess.Popen(
         [
-            slide.FFMPEG,
+            shared.FFMPEG,
             "-y",
             "-f",
             "rawvideo",
@@ -614,7 +611,7 @@ def make_monitor_png(photo: Path, path: Path) -> None:
     overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     if photo.is_file():
         with Image.open(photo) as src:
-            fitted = slide.cover_fit(src.convert("RGB"), pw, ph)
+            fitted = shared.cover_fit(src.convert("RGB"), pw, ph)
     else:
         fitted = Image.new("RGB", (pw, ph), (16, 24, 32))
     mask = Image.new("L", (pw, ph), 0)
@@ -667,8 +664,8 @@ def make_heading_png(heading: str, eyebrow: str, path: Path) -> None:
         fill=COLOR_KAKI_DEEP,
     )
     text_x = band_left + accent_w + pad_x
-    font_head = ImageFont.truetype(slide.FONT, 30)
-    font_eye = ImageFont.truetype(slide.FONT, 20)
+    font_head = ImageFont.truetype(shared.FONT, 30)
+    font_eye = ImageFont.truetype(shared.FONT, 20)
     text_max = band_right - text_x - 20
     eye_gap = 18
     eye_w = int(font_eye.getlength(eyebrow)) + eye_gap if eyebrow else 0
@@ -729,10 +726,10 @@ def compose_final(
     cap_paths: list[Path] = []
     for i, (_s, _e, text) in enumerate(use):
         path = cap_dir / f"cap_{i:03d}.png"
-        slide.make_caption_png(text, path)
+        shared.make_caption_png(text, path)
         cap_paths.append(path)
 
-    cmd: list[str] = [slide.FFMPEG, "-y", "-i", str(base), "-i", str(audio)]
+    cmd: list[str] = [shared.FFMPEG, "-y", "-i", str(base), "-i", str(audio)]
     for path in monitor_paths:
         cmd += ["-loop", "1", "-t", f"{total:.3f}", "-i", str(path)]
     for path in heading_paths:
@@ -860,7 +857,7 @@ def build_video(args: argparse.Namespace) -> Path:
     script_path = resolve_script(args.kind, args.vol, args.script)
     stem = script_path.stem
     weekly = args.kind == "weekly" or stem.startswith("weekly")
-    sections = slide.parse_script(script_path)
+    sections = shared.parse_script(script_path)
     audio_work = DATA / "work" / (args.reuse_audio_stem or stem)
     needed = section_audio_paths(
         sections,
@@ -891,10 +888,10 @@ def build_video(args: argparse.Namespace) -> Path:
     )
     eyebrow = default_eyebrow(args, stem, weekly)
     bow = work / "bow_silence.mp3"
-    slide.make_silence(bow, BOW_SEC)
+    shared.make_silence(bow, BOW_SEC)
     parts = [bow, *speech_parts(sections, audio_work, weekly=weekly, alternate_voices=args.alternate_voices), bow]
     wav = work / "padded.wav"
-    cmd = [slide.FFMPEG, "-y"]
+    cmd = [shared.FFMPEG, "-y"]
     for part in parts:
         cmd += ["-i", str(part)]
     labels = "".join(f"[{i}:a]" for i in range(len(parts)))
@@ -903,11 +900,11 @@ def build_video(args: argparse.Namespace) -> Path:
     audio_out = DATA / "audio" / f"{stem}-anime.mp3"
     audio_out.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(
-        [slide.FFMPEG, "-y", "-i", str(wav), "-c:a", "libmp3lame", "-q:a", "2", str(audio_out)],
+        [shared.FFMPEG, "-y", "-i", str(wav), "-c:a", "libmp3lame", "-q:a", "2", str(audio_out)],
         check=True,
         capture_output=True,
     )
-    total = slide.audio_duration(audio_out)
+    total = shared.audio_duration(audio_out)
     if photos:
         start, _end, photo = photos[-1]
         photos[-1] = (start, total, photo)
@@ -949,7 +946,7 @@ def main() -> None:
         action=argparse.BooleanOptionalAction,
         default=True,
     )
-    parser.add_argument("--female-voice", default=slide.VOICE_FEMALE)
+    parser.add_argument("--female-voice", default=shared.VOICE_FEMALE)
     args = parser.parse_args()
     if args.prepare:
         prepare_plates(force=True)
