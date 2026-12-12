@@ -167,7 +167,7 @@ Hand-written duplicates are forbidden.
 - **AI visuals (after selection):** for each chosen pickup, generate from **topic text** (`docs/ai-generated-images.md`).
   Optional: one free-stock image as light/composition reference only (never 広報 photos; never embed stock).
   Save under `public/images/generated/vol-N/`. Short corner watermark (`AI生成`). Alt may say AI生成.
-  No long prose disclosure. No realistic identifiable people. Follow the image tool’s ToS. Keep `draft: true`
+  No long prose disclosure. Faces, including children, must not depict a real person. If a face looks like a real person, ask the operator. Follow the image tool’s ToS. Keep `draft: true`
 - Body: media 読み物 and ですます. Full citation. **10+ lines** of prose (no 広報写真). Not a PR digest.
 - **口コミ (optional):** when `posts.json` has a clear match, weave **1（max 2）** into the pickup.
 - Same: paragraph break + 1 media sentence + oEmbed + citation.
@@ -254,7 +254,7 @@ Hand-written duplicates are forbidden.
 - **出典は省略しない** — full citation every time; no 「同上」「同」「前掲」
 - **Do not embed 広報 extract photos.** Never link `data/`. Do not commit under `public/images/kouhou/`. Never use them as AI reference input
 - **AI pickup images:** topic text primary; optional free-stock for light/composition only (not 広報 photos; no embed).
-  No realistic identifiable people. ToS-compliant tooling. Short watermark (`AI生成`); no long body note.
+  Faces, including children, must not depict a real person. If a face looks like a real person, ask the operator. ToS-compliant tooling. Short watermark (`AI生成`); no long body note.
   Files under `public/images/generated/vol-N/`. Rules: `docs/ai-generated-images.md`
 - New issues ship with **`draft: true`**; clear the flag only when intentionally publishing
 - **Privacy:** no 私人の氏名; no 070/080/090 mobiles in article body（問い合わせは部署・団体＋固定電話のみ）
