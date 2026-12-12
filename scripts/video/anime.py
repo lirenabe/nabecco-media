@@ -34,7 +34,7 @@ BOW_SEC = 1.45
 FOOTER_H = 0
 LAYOUT_SCALE = 0.70
 LAYOUT_CROP = (130, 0, 1780, H - FOOTER_H)
-LAYOUT_VERSION = 3
+LAYOUT_VERSION = 5
 LOGO_W = 220
 LOGO_XY = (48, 20)
 # Site tokens (src/styles/tokens.css): sumi / kaki / paper / sumi-soft
@@ -175,10 +175,6 @@ def paste_feature(base: Image.Image, src: Image.Image, feature: str, thresh: int
     return out
 
 
-def _scaled_y(y: float, paste_y: int) -> int:
-    return int(round(y * LAYOUT_SCALE)) + paste_y
-
-
 def layout_metrics() -> tuple[int, int, int, int]:
     x0, _y0, x1, _y1 = LAYOUT_CROP
     new_w = int(round((x1 - x0) * LAYOUT_SCALE))
@@ -194,28 +190,49 @@ def monitor_box() -> tuple[int, int, int, int]:
     return (left, 156, 1868, 728)
 
 
+def _greenish(color: tuple[int, int, int]) -> bool:
+    r, g, b = color
+    return 50 < g < 150 and g > r + 10 and g > b
+
+
+def _extend_desk_band(canvas: Image.Image, crop: Image.Image, paste_y: int) -> None:
+    """Continue the character plate's desk band, including its black rules.
+
+    A flat rectangle misses the outline and uses a different orange thickness,
+    so the seam shows a step and a border that starts or stops.
+    """
+    px = crop.load()
+    sample_x = crop.size[0] - 2
+    height = crop.size[1]
+    greens = [y for y in range(height) if _greenish(px[sample_x, y])]
+    if not greens:
+        return
+    y0, y1 = greens[0], greens[-1]
+    for _ in range(4):
+        if y0 > 0:
+            r, g, b = px[sample_x, y0 - 1]
+            if r > 250 or min(r, g, b) < 140:
+                y0 -= 1
+                continue
+        break
+    for _ in range(4):
+        if y1 + 1 < height:
+            r, g, b = px[sample_x, y1 + 1]
+            if r > 250 or min(r, g, b) < 140:
+                y1 += 1
+                continue
+        break
+    draw = ImageDraw.Draw(canvas)
+    for y in range(y0, y1 + 1):
+        draw.line((0, paste_y + y, W - 1, paste_y + y), fill=px[sample_x, y])
+
+
 def layout_studio(plate: Image.Image) -> Image.Image:
     paste_x, paste_y, new_w, new_h = layout_metrics()
     canvas = Image.new("RGB", (W, H), (247, 244, 239))
-    draw = ImageDraw.Draw(canvas)
-    draw.rectangle((0, _scaled_y(536, paste_y), W, _scaled_y(779, paste_y)), fill=(79, 112, 81))
-    draw.rectangle((0, _scaled_y(632, paste_y), W, _scaled_y(652, paste_y)), fill=(203, 126, 36))
-
     crop = plate.crop(LAYOUT_CROP).resize((new_w, new_h), Image.Resampling.LANCZOS)
-    feather = Image.new("L", (new_w, new_h), 255)
-    fp = feather.load()
-    margin = 36
-    for y in range(new_h):
-        for x in range(new_w):
-            alpha = 255
-            if x < margin:
-                alpha = min(alpha, int(255 * x / margin))
-            if x > new_w - 1 - margin:
-                alpha = min(alpha, int(255 * (new_w - 1 - x) / margin))
-            if y < 18:
-                alpha = min(alpha, int(255 * y / 18))
-            fp[x, y] = alpha
-    canvas.paste(crop, (paste_x, paste_y), feather)
+    _extend_desk_band(canvas, crop, paste_y)
+    canvas.paste(crop, (paste_x, paste_y))
 
     logo = Image.open(LOGO_PATH).convert("RGBA")
     logo_h = int(logo.size[1] * LOGO_W / logo.size[0])
@@ -858,6 +875,8 @@ def build_video(args: argparse.Namespace) -> Path:
     stem = script_path.stem
     weekly = args.kind == "weekly" or stem.startswith("weekly")
     sections = shared.parse_script(script_path)
+    if weekly:
+        shared.require_weekly_script(sections)
     audio_work = DATA / "work" / (args.reuse_audio_stem or stem)
     needed = section_audio_paths(
         sections,
