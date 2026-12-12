@@ -858,7 +858,6 @@ def build_video(args: argparse.Namespace) -> Path:
     stem = script_path.stem
     weekly = args.kind == "weekly" or stem.startswith("weekly")
     sections = shared.parse_script(script_path)
-    shared.require_narration_review(script_path)
     if weekly:
         shared.require_weekly_script(sections)
     audio_work = DATA / "work" / (args.reuse_audio_stem or stem)

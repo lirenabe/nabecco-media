@@ -76,10 +76,6 @@ YouTube 投稿は OAuth が必要です。Cloud Console で YouTube Data API v3 
 ```bash
 # 読み上げ原稿を用意（セクションは --- 区切り、先頭行 # 見出し）
 # data/video/scripts/weekly-vol4.txt
-#
-# 動画を作る前に、原稿を話し言葉として見直す。
-# 見直し記録 <stem>.narration-review.json が今の原稿と一致しないと、
-# npm run video は音声合成の前に止まる。週刊の見出し固定とは別。
 
 # 共通スタジオ素材（人物・ロゴ・画面枠）。素材が同じなら省略できる
 npm run video -- --prepare

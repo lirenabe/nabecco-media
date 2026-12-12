@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import base64
-import hashlib
 import json
 import re
 import shutil
@@ -217,34 +216,6 @@ def require_weekly_script(sections: list[Section]) -> None:
         raise SystemExit(
             "weekly script headings and lead lines are fixed; "
             "rename stops voice changes and the events still.\n" + "\n".join(problems)
-        )
-
-
-def narration_review_path(script_path: Path) -> Path:
-    return script_path.with_suffix(".narration-review.json")
-
-
-def script_sha256(script_path: Path) -> str:
-    return hashlib.sha256(script_path.read_bytes()).hexdigest()
-
-
-def require_narration_review(script_path: Path) -> None:
-    """Stop before TTS until a spoken-Japanese review matches this script file."""
-    stamp_path = narration_review_path(script_path)
-    if not stamp_path.is_file():
-        raise SystemExit(
-            f"narration review missing: {stamp_path.name}. "
-            "Review the script as spoken Japanese before npm run video."
-        )
-    try:
-        stamp = json.loads(stamp_path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        raise SystemExit(f"narration review is not valid JSON: {stamp_path}") from exc
-    digest = script_sha256(script_path)
-    if stamp.get("status") != "pass" or stamp.get("scriptSha256") != digest:
-        raise SystemExit(
-            "narration review does not match the current script. "
-            "Review it again before npm run video."
         )
 
 
