@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import re
 import shutil
@@ -41,6 +42,16 @@ FPS = 25
 GAP_SEC = 0.85  # pause between sections
 INNER_GAP_SEC = 0.45  # pause between inner topics in weekly roundups
 INNER_SPLIT_HEADINGS = {"今週の秋田", "イベント情報"}
+# On-screen headings and the first spoken line of each fixed section.
+# require_weekly_script rejects renames before TTS. Pickup bodies stay free.
+WEEKLY_SECTION_LEADS = {
+    "オープニング": "なべっこニュースです。",
+    "ヘッドライン": "まず、きょうのヘッドラインを3つお伝えします。",
+    "今週の秋田": "続いて、今週の秋田です。",
+    "イベント情報": "イベント情報です。",
+    "エンディング": "以上、なべっこニュースでした。",
+}
+WEEKLY_PICKUP_ORDINALS = ("ひとつめ。", "ふたつめ。", "みっつめ。")
 
 # Japanese-capable fonts (first existing wins). Override with NABECCO_VIDEO_FONT.
 _FONT_CANDIDATES = (
@@ -137,6 +148,104 @@ def parse_script(path: Path) -> list[Section]:
     if not sections:
         raise SystemExit(f"no sections in {path}")
     return sections
+
+
+def require_weekly_script(sections: list[Section]) -> None:
+    """Stop before TTS when a weekly script renames a fixed heading or its lead line.
+
+    Voice alternation and the events still are keyed on these exact strings.
+    """
+    headings = [section.heading for section in sections]
+    problems: list[str] = []
+    if len(headings) < 6:
+        problems.append(
+            "need オープニング, ヘッドライン, ヘッドライン1–3, 今週の秋田, "
+            f"イベント情報, エンディング (got {len(headings)} sections)"
+        )
+    else:
+        picks = headings[2:-3]
+        if headings[0] != "オープニング":
+            problems.append(f"first heading must be オープニング (got {headings[0]})")
+        if headings[1] != "ヘッドライン":
+            problems.append(f"second heading must be ヘッドライン (got {headings[1]})")
+        if not 1 <= len(picks) <= 3:
+            problems.append(
+                "need 1 to 3 pickup headings named ヘッドライン1, ヘッドライン2, ヘッドライン3 "
+                f"(got {picks})"
+            )
+        else:
+            for index, heading in enumerate(picks, start=1):
+                prefix = f"ヘッドライン{index}"
+                if heading != prefix and not heading.startswith(prefix + " "):
+                    problems.append(
+                        f"pickup {index} heading must be {prefix} or {prefix} plus a topic "
+                        f"(got {heading})"
+                    )
+        if headings[-3] != "今週の秋田":
+            problems.append(f"heading before イベント情報 must be 今週の秋田 (got {headings[-3]})")
+        if headings[-2] != "イベント情報":
+            problems.append(f"events heading must be イベント情報 (got {headings[-2]})")
+        if headings[-1] != "エンディング":
+            problems.append(f"last heading must be エンディング (got {headings[-1]})")
+
+    by_heading = {section.heading: section for section in sections}
+    for heading, lead in WEEKLY_SECTION_LEADS.items():
+        section = by_heading.get(heading)
+        if section is None:
+            continue
+        got = next((line.strip() for line in section.body.splitlines() if line.strip()), "")
+        if got != lead:
+            problems.append(f"{heading} must start with 「{lead}」 (got 「{got}」)")
+
+    for index, ordinal in enumerate(WEEKLY_PICKUP_ORDINALS, start=1):
+        prefix = f"ヘッドライン{index}"
+        section = next(
+            (
+                item
+                for item in sections
+                if item.heading == prefix or item.heading.startswith(prefix + " ")
+            ),
+            None,
+        )
+        if section is None:
+            continue
+        got = next((line.strip() for line in section.body.splitlines() if line.strip()), "")
+        if not got.startswith(ordinal):
+            problems.append(f"{section.heading} must start with 「{ordinal}」 (got 「{got}」)")
+
+    if problems:
+        raise SystemExit(
+            "weekly script headings and lead lines are fixed; "
+            "rename stops voice changes and the events still.\n" + "\n".join(problems)
+        )
+
+
+def narration_review_path(script_path: Path) -> Path:
+    return script_path.with_suffix(".narration-review.json")
+
+
+def script_sha256(script_path: Path) -> str:
+    return hashlib.sha256(script_path.read_bytes()).hexdigest()
+
+
+def require_narration_review(script_path: Path) -> None:
+    """Stop before TTS until a spoken-Japanese review matches this script file."""
+    stamp_path = narration_review_path(script_path)
+    if not stamp_path.is_file():
+        raise SystemExit(
+            f"narration review missing: {stamp_path.name}. "
+            "Review the script as spoken Japanese before npm run video."
+        )
+    try:
+        stamp = json.loads(stamp_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"narration review is not valid JSON: {stamp_path}") from exc
+    digest = script_sha256(script_path)
+    if stamp.get("status") != "pass" or stamp.get("scriptSha256") != digest:
+        raise SystemExit(
+            "narration review does not match the current script. "
+            "Review it again before npm run video."
+        )
 
 
 def load_tts_readings(path: Path = TTS_READINGS_PATH) -> dict[str, str]:
@@ -373,7 +482,13 @@ def pick_photo(stem: str, heading: str, index: int) -> Path:
         if muni_default:
             name = muni_default
     # heading-based overrides
-    if "クリスマス動物園" in heading or "大森山" in heading:
+    if "グスタフスベリ" in heading or "千秋美術館" in heading:
+        name = "akita-senshu-gustavsberg.jpg"
+    elif "スノーシュー" in heading or "後生掛" in heading:
+        name = "kazuno-gosyogake-snowshoe.jpg"
+    elif "花村" in heading:
+        name = "yokote-hanamura-manga.jpg"
+    elif "クリスマス動物園" in heading or "大森山" in heading:
         name = "akita-omoriyama-christmas-zoo.jpg"
     elif "きらきら" in heading or "コムコム" in heading:
         name = "kitaakita-kirakira-lights.jpg"
@@ -446,6 +561,10 @@ def make_caption_png(text: str, path: Path) -> None:
         cut = rest.rfind("、", 0, max_chars + 1)
         if cut < max_chars // 2:
             cut = max_chars
+        # Keep a trailing 「。」 on this line. A one-character caption is not a reason to rewrite the narration.
+        if len(rest) - cut <= 2:
+            lines.append(rest)
+            break
         lines.append(rest[:cut].rstrip("、"))
         rest = rest[cut:].lstrip("、")
     lines = lines[:3]
