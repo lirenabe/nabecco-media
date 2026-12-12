@@ -445,9 +445,11 @@ def pick_photo(stem: str, heading: str, index: int) -> Path:
             "town-hachirogata": "akita-winter-street.jpg",
             "town-happou": "akita-winter-street.jpg",
             "town-ikawa": "akita-winter-street.jpg",
+            "town-kosaka": "akita-winter-street.jpg",
             "town-misato": "akita-winter-street.jpg",
             "town-mitane": "akita-winter-street.jpg",
             "town-ugo": "akita-winter-street.jpg",
+            "village-kamikoani": "akita-winter-street.jpg",
             "village-ogata": "community-library.jpg",
         }.get(muni)
         if muni_default:
