@@ -33,10 +33,22 @@ LOGO_PATH = REPO / "public" / "logo-header.png"
 W, H = 1920, 1080
 FPS = slide.FPS
 BOW_SEC = 1.45
-FOOTER_H = 56
+# No on-screen credit bar (logo is enough). Keep 0 so studio uses full frame height.
+FOOTER_H = 0
 LAYOUT_SCALE = 0.70
 LAYOUT_CROP = (130, 0, 1780, H - FOOTER_H)
-LAYOUT_VERSION = 1
+LAYOUT_VERSION = 3
+LOGO_W = 220
+LOGO_XY = (48, 20)
+# Site tokens (src/styles/tokens.css): sumi / kaki / paper / sumi-soft
+COLOR_SUMI = (26, 24, 20, 236)  # #1a1814
+COLOR_KAKI = (217, 119, 6, 242)  # #d97706
+COLOR_KAKI_DEEP = (180, 83, 9, 255)  # #b45309
+COLOR_PAPER = (247, 246, 244, 255)  # #f7f6f4
+COLOR_ON_KAKI_SOFT = (255, 236, 210, 255)
+HEADING_GAP_AFTER_LOGO = 24
+HEADING_FADE_SEC = 0.35
+HEADING_SLIDE_PX = 80  # pattern E: fade + short horizontal slide
 
 # Native approved still boxes. Only mouth/eye pixels are swapped.
 FEATURE_BOXES = {
@@ -209,11 +221,10 @@ def layout_studio(plate: Image.Image) -> Image.Image:
     canvas.paste(crop, (paste_x, paste_y), feather)
 
     logo = Image.open(LOGO_PATH).convert("RGBA")
-    logo_w = 340
-    logo_h = int(logo.size[1] * logo_w / logo.size[0])
-    logo = logo.resize((logo_w, logo_h), Image.Resampling.LANCZOS)
+    logo_h = int(logo.size[1] * LOGO_W / logo.size[0])
+    logo = logo.resize((LOGO_W, logo_h), Image.Resampling.LANCZOS)
     framed = canvas.convert("RGBA")
-    framed.alpha_composite(logo, (48, 26))
+    framed.alpha_composite(logo, LOGO_XY)
 
     mon = monitor_box()
     draw = ImageDraw.Draw(framed)
@@ -294,15 +305,6 @@ def load_plates() -> dict[str, bytes]:
             raise SystemExit(f"plate size mismatch: {name}")
         plates[name] = im.tobytes()
     return plates
-
-
-def draw_credit(frame: bytes, credit: str) -> bytes:
-    img = Image.frombytes("RGB", (W, H), frame)
-    draw = ImageDraw.Draw(img)
-    draw.rectangle((0, H - FOOTER_H, W, H), fill=(26, 24, 20))
-    font = ImageFont.truetype(slide.FONT, 22)
-    draw.text((64, H - 40), credit, fill=(228, 225, 220), font=font)
-    return img.tobytes()
 
 
 def section_audio_paths(
@@ -416,10 +418,16 @@ def speaker_and_photos(
     weekly: bool,
     alternate_voices: bool,
     female_voice: str,
-) -> tuple[list[tuple[float, float, str]], list[tuple[float, float, Path]], list[tuple[float, float, str]]]:
+) -> tuple[
+    list[tuple[float, float, str]],
+    list[tuple[float, float, Path]],
+    list[tuple[float, float, str]],
+    list[tuple[float, float, str]],
+]:
     first_topic_idx = slide.first_topic_index(sections)
     speakers: list[tuple[float, float, str]] = []
     photos: list[tuple[float, float, Path]] = []
+    headings: list[tuple[float, float, str]] = []
     cues: list[tuple[float, float, str]] = []
     t = BOW_SEC
     for i, sec in enumerate(sections):
@@ -453,9 +461,25 @@ def speaker_and_photos(
             cues.extend(slide.cues_for_section(sec.speak_text, t, dur))
             t += dur
         hold_end = t + (slide.GAP_SEC if i < len(sections) - 1 else 0.0)
-        photos.append((0.0 if i == 0 else section_start, hold_end, photo))
+        span_start = 0.0 if i == 0 else section_start
+        photos.append((span_start, hold_end, photo))
+        headings.append((span_start, hold_end, sec.heading))
         t = hold_end
-    return speakers, photos, cues
+    return speakers, photos, cues, headings
+
+
+def default_eyebrow(args: argparse.Namespace, stem: str, weekly: bool) -> str:
+    if args.eyebrow:
+        return args.eyebrow
+    if not weekly:
+        return ""
+    vol = args.vol
+    if vol is None and stem.startswith("weekly-vol"):
+        try:
+            vol = int(stem.removeprefix("weekly-vol"))
+        except ValueError:
+            vol = None
+    return f"第{vol}号" if vol is not None else ""
 
 
 def who_at(spans: list[tuple[float, float, str]], t: float) -> str | None:
@@ -504,10 +528,8 @@ def render_base(
     speakers: list[tuple[float, float, str]],
     rms: list[float],
     total: float,
-    credit: str,
     out: Path,
 ) -> None:
-    credited = {name: draw_credit(frame, credit) for name, frame in plates.items()}
     voiced = sorted(v for v in rms if v > 200)
     thresh = voiced[int(len(voiced) * 0.28)] if voiced else 400
     proc = subprocess.Popen(
@@ -577,7 +599,7 @@ def render_base(
                 name = "female_talk"
             else:
                 name = "idle"
-        proc.stdin.write(credited[name])
+        proc.stdin.write(plates[name])
         if i % 500 == 0:
             print(f"base frame {i}/{nframes}")
     proc.stdin.close()
@@ -601,20 +623,91 @@ def make_monitor_png(photo: Path, path: Path) -> None:
     overlay.save(path, "PNG")
 
 
+def logo_height(logo_w: int = LOGO_W) -> int:
+    with Image.open(LOGO_PATH) as logo:
+        return int(logo.size[1] * logo_w / logo.size[0])
+
+
+def _fit_heading_line(text: str, font: ImageFont.ImageFont, max_w: int) -> str:
+    if font.getlength(text) <= max_w:
+        return text
+    ell = "…"
+    lo, hi = 0, len(text)
+    best = ell
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        cand = text[:mid] + ell
+        if font.getlength(cand) <= max_w:
+            best = cand
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return best
+
+
+def make_heading_png(heading: str, eyebrow: str, path: Path) -> None:
+    """Kaki title band to the right of the logo (height matches logo)."""
+    overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+    mon = monitor_box()
+    logo_h = logo_height()
+    accent_w = 8
+    pad_x = 20
+    band_top = LOGO_XY[1]
+    band_h = logo_h
+    band_left = LOGO_XY[0] + LOGO_W + HEADING_GAP_AFTER_LOGO
+    band_right = mon[0] - 28
+
+    draw.rectangle(
+        (band_left, band_top, band_right, band_top + band_h),
+        fill=COLOR_KAKI,
+    )
+    draw.rectangle(
+        (band_left, band_top, band_left + accent_w, band_top + band_h),
+        fill=COLOR_KAKI_DEEP,
+    )
+    text_x = band_left + accent_w + pad_x
+    font_head = ImageFont.truetype(slide.FONT, 30)
+    font_eye = ImageFont.truetype(slide.FONT, 20)
+    text_max = band_right - text_x - 20
+    eye_gap = 18
+    eye_w = int(font_eye.getlength(eyebrow)) + eye_gap if eyebrow else 0
+    head_line = _fit_heading_line(
+        heading, font_head, max(80, text_max - eye_w)
+    )
+    ascent, descent = font_head.getmetrics()
+    text_y = band_top + (band_h - (ascent + descent)) // 2 - 2
+    draw.text((text_x, text_y), head_line, fill=COLOR_PAPER, font=font_head)
+    if eyebrow:
+        hx = text_x + int(font_head.getlength(head_line)) + eye_gap
+        eye_ascent, eye_descent = font_eye.getmetrics()
+        eye_y = band_top + (band_h - (eye_ascent + eye_descent)) // 2
+        draw.text((hx, eye_y), eyebrow, fill=COLOR_ON_KAKI_SOFT, font=font_eye)
+    overlay.save(path, "PNG")
+
+
 def compose_final(
     base: Path,
     audio: Path,
     photos: list[tuple[float, float, Path]],
+    headings: list[tuple[float, float, str]],
+    eyebrow: str,
     cues: list[tuple[float, float, str]],
     work: Path,
     out: Path,
     total: float,
 ) -> None:
     mon_dir = work / "monitors"
+    head_dir = work / "headings"
     cap_dir = work / "caps"
     mon_dir.mkdir(parents=True, exist_ok=True)
+    head_dir.mkdir(parents=True, exist_ok=True)
     cap_dir.mkdir(parents=True, exist_ok=True)
-    for old in list(mon_dir.glob("mon_*.png")) + list(cap_dir.glob("cap_*.png")):
+    for old in (
+        list(mon_dir.glob("mon_*.png"))
+        + list(head_dir.glob("head_*.png"))
+        + list(cap_dir.glob("cap_*.png"))
+    ):
         old.unlink()
 
     monitor_paths: list[Path] = []
@@ -622,6 +715,12 @@ def compose_final(
         path = mon_dir / f"mon_{i:02d}.png"
         make_monitor_png(photo, path)
         monitor_paths.append(path)
+
+    heading_paths: list[Path] = []
+    for i, (_s, _e, heading) in enumerate(headings):
+        path = head_dir / f"head_{i:02d}.png"
+        make_heading_png(heading, eyebrow, path)
+        heading_paths.append(path)
 
     max_cues = 80
     use = cues[:max_cues]
@@ -636,12 +735,16 @@ def compose_final(
     cmd: list[str] = [slide.FFMPEG, "-y", "-i", str(base), "-i", str(audio)]
     for path in monitor_paths:
         cmd += ["-loop", "1", "-t", f"{total:.3f}", "-i", str(path)]
+    for path in heading_paths:
+        cmd += ["-loop", "1", "-t", f"{total:.3f}", "-i", str(path)]
     for path in cap_paths:
         cmd += ["-i", str(path)]
 
     parts: list[str] = []
     prev = "0:v"
     input_i = 2
+
+    # Monitors: hard cut (same as before).
     for i, (start, end, _photo) in enumerate(photos):
         nxt = f"m{i}"
         if i == len(photos) - 1:
@@ -651,14 +754,63 @@ def compose_final(
         parts.append(f"[{prev}][{input_i}:v]overlay=0:0:enable='{enable}'[{nxt}]")
         prev = nxt
         input_i += 1
-    for i, (start, end, _text) in enumerate(use):
-        nxt = "vout" if i == len(use) - 1 else f"c{i}"
+
+    # Headings: fade + short slide (pattern E) at section boundaries.
+    head_layers: list[tuple[str, str, str]] = []
+    for i, (start, end, _heading) in enumerate(headings):
+        span = max(
+            0.05,
+            (end - start) if i < len(headings) - 1 else max(0.05, total - start),
+        )
+        fade = min(HEADING_FADE_SEC, span / 3)
+        slide = HEADING_SLIDE_PX
+        is_last = i == len(headings) - 1
+        faded = f"hf{i}"
+        enter_end = start + fade
+        if is_last:
+            parts.append(
+                f"[{input_i}:v]format=rgba,"
+                f"fade=t=in:st={start:.3f}:d={fade:.3f}:alpha=1"
+                f"[{faded}]"
+            )
+            xexpr = (
+                f"if(lt(t\\,{enter_end:.3f})\\,"
+                f"{slide}*(1-(t-{start:.3f})/{fade:.3f})\\,0)"
+            )
+            enable = f"gte(t\\,{start:.3f})"
+        else:
+            exit_end = end + fade
+            parts.append(
+                f"[{input_i}:v]format=rgba,"
+                f"fade=t=in:st={start:.3f}:d={fade:.3f}:alpha=1,"
+                f"fade=t=out:st={end:.3f}:d={fade:.3f}:alpha=1"
+                f"[{faded}]"
+            )
+            xexpr = (
+                f"if(lt(t\\,{enter_end:.3f})\\,"
+                f"{slide}*(1-(t-{start:.3f})/{fade:.3f})\\,"
+                f"if(lt(t\\,{end:.3f})\\,0\\,"
+                f"if(lt(t\\,{exit_end:.3f})\\,"
+                f"-{slide}*((t-{end:.3f})/{fade:.3f})\\,-{slide})))"
+            )
+            enable = f"gte(t\\,{start:.3f})*lt(t\\,{exit_end:.3f})"
+        head_layers.append((faded, xexpr, enable))
+        input_i += 1
+    for i, (faded, xexpr, enable) in enumerate(head_layers):
+        is_final = not use and i == len(head_layers) - 1
+        nxt = "vout" if is_final else f"h{i}"
         parts.append(
-            f"[{prev}][{input_i}:v]overlay=0:0:enable='between(t\\,{start:.3f}\\,{end:.3f})'[{nxt}]"
+            f"[{prev}][{faded}]overlay=x='{xexpr}':y=0:format=auto:enable='{enable}'[{nxt}]"
         )
         prev = nxt
+
+    for i, (start, end, _text) in enumerate(use):
+        nxt = "vout" if i == len(use) - 1 else f"c{i}"
+        enable = f"between(t\\,{start:.3f}\\,{end:.3f})"
+        parts.append(f"[{prev}][{input_i}:v]overlay=0:0:enable='{enable}'[{nxt}]")
+        prev = nxt
         input_i += 1
-    if not use:
+    if prev != "vout":
         parts.append(f"[{prev}]copy[vout]")
 
     cmd += [
@@ -689,7 +841,6 @@ def compose_final(
     if proc.returncode != 0:
         raise SystemExit(f"ffmpeg compose failed:\n{proc.stderr[-2000:]}")
 
-
 def resolve_script(kind: str, vol: int | None, script: Path | None) -> Path:
     if script:
         path = script if script.is_absolute() else DATA / "scripts" / script
@@ -709,11 +860,6 @@ def build_video(args: argparse.Namespace) -> Path:
     script_path = resolve_script(args.kind, args.vol, args.script)
     stem = script_path.stem
     weekly = args.kind == "weekly" or stem.startswith("weekly")
-    credit = (
-        "提供：なべっこ"
-        if weekly
-        else "提供：なべっこ（自治体広報をもとに要約）"
-    )
     sections = slide.parse_script(script_path)
     audio_work = DATA / "work" / (args.reuse_audio_stem or stem)
     needed = section_audio_paths(
@@ -735,7 +881,7 @@ def build_video(args: argparse.Namespace) -> Path:
 
     work = DATA / "work" / f"{stem}-anime"
     work.mkdir(parents=True, exist_ok=True)
-    speakers, photos, cues = speaker_and_photos(
+    speakers, photos, cues, headings = speaker_and_photos(
         sections,
         audio_work,
         stem,
@@ -743,6 +889,7 @@ def build_video(args: argparse.Namespace) -> Path:
         alternate_voices=args.alternate_voices,
         female_voice=args.female_voice,
     )
+    eyebrow = default_eyebrow(args, stem, weekly)
     bow = work / "bow_silence.mp3"
     slide.make_silence(bow, BOW_SEC)
     parts = [bow, *speech_parts(sections, audio_work, weekly=weekly, alternate_voices=args.alternate_voices), bow]
@@ -764,17 +911,21 @@ def build_video(args: argparse.Namespace) -> Path:
     if photos:
         start, _end, photo = photos[-1]
         photos[-1] = (start, total, photo)
+    if headings:
+        start, _end, heading = headings[-1]
+        headings[-1] = (start, total, heading)
     print(f"[{stem}-anime] sections={len(sections)} cues={len(cues)} total={total:.2f}s")
 
     plates = load_plates()
     base = work / "base.mp4"
-    render_base(plates, speakers, wav_rms(audio_out, work), total, credit, base)
+    render_base(plates, speakers, wav_rms(audio_out, work), total, base)
     out = DATA / "out" / f"{stem}-anime.mp4"
     out.parent.mkdir(parents=True, exist_ok=True)
-    compose_final(base, audio_out, photos, cues, work, out, total)
+    compose_final(
+        base, audio_out, photos, headings, eyebrow, cues, work, out, total
+    )
     print(f"done: {out}")
     return out
-
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build anime newscast from reusable studio plates")
@@ -783,7 +934,11 @@ def main() -> None:
     parser.add_argument("--kind", choices=("weekly", "kouhou"), default="weekly")
     parser.add_argument("--vol", type=int)
     parser.add_argument("--script", type=Path)
-    parser.add_argument("--eyebrow", default="", help=argparse.SUPPRESS)
+    parser.add_argument(
+        "--eyebrow",
+        default="",
+        help="on-screen subtitle under heading (weekly default: 第N号)",
+    )
     parser.add_argument("--force-tts", action="store_true")
     parser.add_argument(
         "--reuse-audio-stem",
