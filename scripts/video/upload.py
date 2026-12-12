@@ -101,7 +101,7 @@ def parse_publish_at(raw: str) -> str:
 
 
 def default_video_path(stem: str) -> Path:
-    """New videos are anime. Already generated slide MP4s stay the fallback."""
+    """Prefer *-anime.mp4; fall back to legacy stem.mp4 if present."""
     anime = DATA_OUT / f"{stem}-anime.mp4"
     if anime.is_file():
         return anime
@@ -357,7 +357,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Upload nabecco news video to YouTube")
     p.add_argument(
         "--file",
-        help="Path to MP4 (default: data/video/out/weekly-volN-anime.mp4, or the existing slide MP4)",
+        help="Path to MP4 (default: data/video/out/weekly-volN-anime.mp4)",
     )
     p.add_argument("--kind", choices=("weekly", "kouhou"), help="Convenience naming for defaults")
     p.add_argument("--vol", type=int, help="Issue number when --kind weekly")
