@@ -678,18 +678,9 @@ def require_weekly_still_run(stem: str, headings: list[str]) -> None:
         raise SystemExit(f"{stem}: at most 4 still switches, got {switches}")
 
 
-STILL_STYLE = (
-    "Japanese TV anime illustration, 16:9 landscape, clean cel shading, ink outlines, "
-    "soft natural daylight, gentle anime color. "
-    "NOT a photograph, NOT photorealistic, NOT 3D CGI. "
-    "No readable text, no logos, no signage letters, no watermark, no UI. "
-    "Do not copy a real famous building, street, or landmark. "
-    "If people appear, they are stylized anime figures, not a real person; "
-    "prefer backs, distant figures, or no faces. "
-    "Keep the main subject in the center third so a monitor crop still reads."
-)
 STILL_GEN = REPO / ".agents" / "skills" / "photoreal-image" / "generate.sh"
 STILL_CATALOG = DATA / "stills" / "catalog.json"
+STILL_GENERATE = DATA / "stills" / "generate.json"
 STILL_STRUCTURAL_HEADINGS = {
     "オープニング",
     "エンディング",
@@ -834,7 +825,31 @@ def four_hold_groups(headings: list[str]) -> list[list[str]]:
     return groups[:4]
 
 
+def load_still_generate() -> tuple[str, str]:
+    """Model and style live in a gitignored local file, not in tracked code."""
+    if not STILL_GENERATE.is_file():
+        raise SystemExit(
+            "inset still generation settings missing; cannot generate. "
+            "Ask the operator before switching tools."
+        )
+    try:
+        data = json.loads(STILL_GENERATE.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"inset still generation settings are not JSON: {STILL_GENERATE}") from exc
+    if not isinstance(data, dict):
+        raise SystemExit(f"inset still generation settings must be an object: {STILL_GENERATE}")
+    model = str(data.get("model") or "").strip()
+    style = str(data.get("style") or "").strip()
+    if not model or not style:
+        raise SystemExit(
+            "inset still generation settings incomplete; cannot generate. "
+            "Ask the operator before switching tools."
+        )
+    return model, style
+
+
 def still_scene_prompt(sections: list[Section], headings: list[str]) -> str:
+    _model, style = load_still_generate()
     by_heading = {section.heading: section for section in sections}
     bits: list[str] = []
     for heading in headings:
@@ -844,7 +859,7 @@ def still_scene_prompt(sections: list[Section], headings: list[str]) -> str:
             excerpt = " ".join(section.body.split())[:120]
         bits.append(f"{heading}. {excerpt}".strip())
     scene = "News monitor still for these topics: " + " / ".join(bits)
-    return f"{STILL_STYLE}\n\nScene: {scene}\n"
+    return f"{style}\n\nScene: {scene}\n"
 
 
 def generate_anime_still(dest: Path, prompt: str, stem: str) -> None:
@@ -854,6 +869,7 @@ def generate_anime_still(dest: Path, prompt: str, stem: str) -> None:
             "GEMINI_API_KEY missing; cannot generate inset stills. "
             "Ask the operator before switching tools."
         )
+    model, _style = load_still_generate()
     if not STILL_GEN.is_file():
         raise SystemExit(f"still generator not found: {STILL_GEN}")
     work = DATA / "work" / stem / "still-gen"
@@ -870,7 +886,7 @@ def generate_anime_still(dest: Path, prompt: str, stem: str) -> None:
             "--slug",
             dest.stem,
             "--model",
-            "pro",
+            model,
             "--aspect",
             "16:9",
             "--out-dir",
