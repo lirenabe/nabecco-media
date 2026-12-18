@@ -405,193 +405,27 @@ def cover_fit(src: Image.Image, box_w: int, box_h: int) -> Image.Image:
     return resized.crop((left, top, left + box_w, top + box_h))
 
 
-# Kouhou issue stills. New videos use at most 4 stills, switch at most 4 times,
-# and never leave the monitor empty. A still may stay across consecutive headings,
+# Kouhou and weekly stills. A video uses at most 4 stills, switches at most 4 times,
+# and never leaves the monitor empty. A still may stay across consecutive headings,
 # and must not return after the video has switched away.
-# A local map at data/video/stills/<stem>.json overrides or adds a video.
+# Maps live in data/video/stills/<stem>.json.
 # New maps reuse an existing still only when its catalog metadata matches the topic.
-# Legacy kamikoani / kosaka keep one still per heading.
-KOUHOU_ISSUE_STILLS = {
-    "kouhou-village-kamikoani-2026-12": {
-        "オープニング": "kamikoani-2026-12-opening.jpg",
-        "投票所の集約": "kamikoani-2026-12-voting.jpg",
-        "コアニティーの体験宿泊": "kamikoani-2026-12-coreanity.jpg",
-        "保育園の入園募集": "kamikoani-2026-12-nursery.jpg",
-        "指定ごみ袋の特例": "kamikoani-2026-12-garbage.jpg",
-        "12月25日の納期限": "kamikoani-2026-12-tax.jpg",
-        "年末年始の休業": "kamikoani-2026-12-yearend.jpg",
-        "スクール線の運休": "kamikoani-2026-12-schoolbus.jpg",
-        "冬の通行止め": "kamikoani-2026-12-roadclose.jpg",
-        "除雪と雪捨て場": "kamikoani-2026-12-snowdump.jpg",
-        "上ノ岱スキー場": "kamikoani-2026-12-ski.jpg",
-        "飾り巻き寿司講座": "kamikoani-2026-12-sushi.jpg",
-        "新年書き初め": "kamikoani-2026-12-calligraphy.jpg",
-        "図書館の冬休み貸出": "kamikoani-2026-12-library.jpg",
-        "スマホ相談会": "kamikoani-2026-12-smartphone.jpg",
-        "脳いきいき講座": "kamikoani-2026-12-brain.jpg",
-        "こあにカフェ": "kamikoani-2026-12-cafe.jpg",
-        "内陸線のスマイルパス": "kamikoani-2026-12-railway.jpg",
-        "あきた就職フェア": "kamikoani-2026-12-jobfair.jpg",
-        "農業研修の募集": "kamikoani-2026-12-agri.jpg",
-        "少年野球の全国大会": "kamikoani-2026-12-youth-baseball.jpg",
-        "中学生野球の東北大会": "kamikoani-2026-12-jr-baseball.jpg",
-        "エンディング": "kamikoani-2026-12-ending.jpg",
-    },
-    "kouhou-town-kosaka-2026-12": {
-        "オープニング": "kosaka-2026-12-opening.jpg",
-        "郷土館の大島高任展": "kosaka-2026-12-museum.jpg",
-        "会計年度任用職員の募集": "kosaka-2026-12-hiring.jpg",
-        "町営住宅の募集": "kosaka-2026-12-housing.jpg",
-        "部活動指導員の募集": "kosaka-2026-12-club.jpg",
-        "大太鼓の所在情報": "kosaka-2026-12-drum.jpg",
-        "町営バスの年末年始": "kosaka-2026-12-bus.jpg",
-        "おかえりおおだてこさか": "kosaka-2026-12-uturn.jpg",
-        "不燃物処分場の冬季閉鎖": "kosaka-2026-12-landfill.jpg",
-        "東京の写真展": "kosaka-2026-12-photo.jpg",
-        "京橋マルシェ": "kosaka-2026-12-marche.jpg",
-        "消防出初式": "kosaka-2026-12-fire.jpg",
-        "町道の除排雪": "kosaka-2026-12-snow.jpg",
-        "水道管の凍結防止": "kosaka-2026-12-pipes.jpg",
-        "図書館のおはなしと工作": "kosaka-2026-12-story.jpg",
-        "冬休み子ども映画会": "kosaka-2026-12-kidsmovie.jpg",
-        "冬の映画会": "kosaka-2026-12-wintermovie.jpg",
-        "女性教室": "kosaka-2026-12-ribbon.jpg",
-        "ユニカール大会": "kosaka-2026-12-unicurl.jpg",
-        "乳幼児の音楽の集い": "kosaka-2026-12-music.jpg",
-        "家屋を壊したときの届出": "kosaka-2026-12-house.jpg",
-        "エンディング": "kosaka-2026-12-ending.jpg",
-    },
-    "kouhou-city-kazuno-2026-12": {
-        "オープニング": "kazuno-2026-12-opening.jpg",
-        "市道の除排雪": "kazuno-2026-12-snow.jpg",
-        "各地区の雪捨て場": "kazuno-2026-12-snow.jpg",
-        "高齢者世帯の間口除雪": "kazuno-2026-12-snow.jpg",
-        "雪下ろし費用の助成": "kazuno-2026-12-snow.jpg",
-        "記念展": "kazuno-2026-12-snow.jpg",
-        "図書館の歳末大貸し出し": "kazuno-2026-12-snow.jpg",
-        "はなわんこのクリスマス会": "kazuno-2026-12-snow.jpg",
-        "ドローン写真展": "kazuno-2026-12-snow.jpg",
-        "アンサンブルコンサート": "kazuno-2026-12-concert.jpg",
-        "後生掛のスノーシュー": "kazuno-2026-12-concert.jpg",
-        "路線バスの学割": "kazuno-2026-12-concert.jpg",
-        "かづの未来塾": "kazuno-2026-12-concert.jpg",
-        "年末年始の窓口": "kazuno-2026-12-concert.jpg",
-        "ごみ収集の休業": "kazuno-2026-12-concert.jpg",
-        "二十歳のつどい": "kazuno-2026-12-concert.jpg",
-        "よしもとお笑いライブ": "kazuno-2026-12-concert.jpg",
-        "消防出初め式": "kazuno-2026-12-concert.jpg",
-        "奨学生の募集": "kazuno-2026-12-concert.jpg",
-        "納期限": "kazuno-2026-12-concert.jpg",
-        "エンディング": "kazuno-2026-12-ending.jpg",
-    },
-    "kouhou-city-oga-2026-12": {
-        "オープニング": "oga-2026-12-opening.jpg",
-        "高校の統合": "oga-2026-12-opening.jpg",
-        "風と海の学校あきた": "oga-2026-12-opening.jpg",
-        "美里小学校の閉校式": "oga-2026-12-schoolclose.jpg",
-        "くらしの便利帳": "oga-2026-12-schoolclose.jpg",
-        "市営住宅の募集": "oga-2026-12-schoolclose.jpg",
-        "大みそかのナマハゲ": "oga-2026-12-namahage.jpg",
-        "除雪しない区間": "oga-2026-12-namahage.jpg",
-        "雪下ろしの注意": "oga-2026-12-namahage.jpg",
-        "水道の凍結予防": "oga-2026-12-namahage.jpg",
-        "ガス機器の点検": "oga-2026-12-namahage.jpg",
-        "洋上風力の縦覧": "oga-2026-12-namahage.jpg",
-        "図書館のクリスマスおはなし会": "oga-2026-12-namahage.jpg",
-        "図書館の年末貸出": "oga-2026-12-namahage.jpg",
-        "寒風山のソリ滑り": "oga-2026-12-namahage.jpg",
-        "奨学生の募集": "oga-2026-12-namahage.jpg",
-        "入学準備助成金": "oga-2026-12-namahage.jpg",
-        "年末年始の業務": "oga-2026-12-namahage.jpg",
-        "広報1月号の表紙": "oga-2026-12-namahage.jpg",
-        "エンディング": "oga-2026-12-ending.jpg",
-    },
-    "kouhou-city-yokote-2026-12": {
-        "オープニング": "yokote-2026-12-opening.jpg",
-        "Y8サミット": "yokote-2026-12-summit.jpg",
-        "公共施設予約システム": "yokote-2026-12-summit.jpg",
-        "おくやみサポート": "yokote-2026-12-summit.jpg",
-        "高齢者応援商品券": "yokote-2026-12-summit.jpg",
-        "保育所の現況届": "yokote-2026-12-summit.jpg",
-        "学童保育の申込": "yokote-2026-12-summit.jpg",
-        "スカイロケッツ秋田": "yokote-2026-12-summit.jpg",
-        "しげの秀一原画展": "yokote-2026-12-summit.jpg",
-        "花村えい子展": "yokote-2026-12-summit.jpg",
-        "まんが美術館のお正月": "yokote-2026-12-summit.jpg",
-        "槻の木のイルミネーション": "yokote-2026-12-lights.jpg",
-        "山形交響楽団": "yokote-2026-12-lights.jpg",
-        "Wリーグ横手大会": "yokote-2026-12-lights.jpg",
-        "天下森スキー場": "yokote-2026-12-lights.jpg",
-        "年末年始のごみ収集": "yokote-2026-12-lights.jpg",
-        "納期限": "yokote-2026-12-lights.jpg",
-        "エンディング": "yokote-2026-12-ending.jpg",
-    },
-    "kouhou-town-ikawa-2026-12": {
-        "オープニング": "ikawa-2026-12-opening.jpg",
-        "町長選挙": "ikawa-2026-12-opening.jpg",
-        "さくら駅のイルミネーション": "ikawa-2026-12-lights.jpg",
-        "町道の除雪": "ikawa-2026-12-snow.jpg",
-        "雪捨て場": "ikawa-2026-12-snow.jpg",
-        "小型除雪機の貸出": "ikawa-2026-12-snow.jpg",
-        "空き家の冬じまい": "ikawa-2026-12-snow.jpg",
-        "年末年始の役場": "ikawa-2026-12-snow.jpg",
-        "ごみ収集の日程": "ikawa-2026-12-snow.jpg",
-        "巡回バス": "ikawa-2026-12-snow.jpg",
-        "信号機の撤去": "ikawa-2026-12-snow.jpg",
-        "個別健診": "ikawa-2026-12-snow.jpg",
-        "障害者控除の認定証": "ikawa-2026-12-snow.jpg",
-        "救命講習": "ikawa-2026-12-snow.jpg",
-        "心はればれ研修会": "ikawa-2026-12-snow.jpg",
-        "ニュースポーツ体験会": "ikawa-2026-12-snow.jpg",
-        "町民ぶらり旅": "ikawa-2026-12-snow.jpg",
-        "エンディング": "ikawa-2026-12-ending.jpg",
-    },
-    "kouhou-city-akita-2026-12": {
-        "オープニング": "akita-2026-12-opening.jpg",
-        "今冬の除排雪": "akita-2026-12-snow.jpg",
-        "除雪ボランティア": "akita-2026-12-snow.jpg",
-        "町内会への除雪支援": "akita-2026-12-snow.jpg",
-        "上下水道料金の改定": "akita-2026-12-snow.jpg",
-        "水道管の凍結防止": "akita-2026-12-snow.jpg",
-        "福祉灯油の助成": "akita-2026-12-snow.jpg",
-        "結婚新生活の支援": "akita-2026-12-snow.jpg",
-        "計画への意見募集": "akita-2026-12-snow.jpg",
-        "年末年始の窓口": "akita-2026-12-snow.jpg",
-        "ごみ収集の休止": "akita-2026-12-snow.jpg",
-        "年末年始の医療": "akita-2026-12-snow.jpg",
-        "クリスマス動物園": "akita-2026-12-zoo.jpg",
-        "千秋美術館のうつわ展": "akita-2026-12-zoo.jpg",
-        "千秋美術館の次の展覧会": "akita-2026-12-zoo.jpg",
-        "太平山スキー場": "akita-2026-12-zoo.jpg",
-        "二十歳のつどい": "akita-2026-12-zoo.jpg",
-        "除夜の鐘": "akita-2026-12-zoo.jpg",
-        "あきた就職フェア": "akita-2026-12-zoo.jpg",
-        "下新城小の閉校記念式典": "akita-2026-12-zoo.jpg",
-        "エンディング": "akita-2026-12-ending.jpg",
-    },
-}
-
-
-KOUHOU_STILLS_LEGACY_ONE_PER_HEADING = {
-    "kouhou-village-kamikoani-2026-12",
-    "kouhou-town-kosaka-2026-12",
-}
 
 
 def load_still_map(stem: str) -> dict[str, str] | None:
-    """Local still map wins. Built-in kouhou maps remain for already produced issues."""
+    """Read the local still map. Missing maps are resolved later by ensure_still_assets."""
     local = DATA / "stills" / f"{stem}.json"
-    if local.is_file():
-        raw = json.loads(local.read_text(encoding="utf-8"))
-        if not isinstance(raw, dict) or not raw:
-            raise SystemExit(f"still map must be a non-empty object: {local}")
-        mapping: dict[str, str] = {}
-        for key, value in raw.items():
-            if not isinstance(key, str) or not isinstance(value, str) or not value:
-                raise SystemExit(f"still map entries must be heading → filename: {local}")
-            mapping[key] = value
-        return mapping
-    return KOUHOU_ISSUE_STILLS.get(stem)
+    if not local.is_file():
+        return None
+    raw = json.loads(local.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict) or not raw:
+        raise SystemExit(f"still map must be a non-empty object: {local}")
+    mapping: dict[str, str] = {}
+    for key, value in raw.items():
+        if not isinstance(key, str) or not isinstance(value, str) or not value:
+            raise SystemExit(f"still map entries must be heading → filename: {local}")
+        mapping[key] = value
+    return mapping
 
 
 def still_filename_ok(name: str) -> bool:
@@ -628,12 +462,10 @@ def require_kouhou_still_run(stem: str, headings: list[str]) -> None:
     mapping = load_still_map(stem)
     if mapping is None:
         raise SystemExit(
-            f"no still map for {stem}; add data/video/stills/{stem}.json "
-            "or a built-in map. Older Cursor inset stills are not used"
+            f"no still map for {stem}; add data/video/stills/{stem}.json. "
+            "Older Cursor inset stills are not used"
         )
     names = require_still_files(stem, headings, mapping)
-    if stem in KOUHOU_STILLS_LEGACY_ONE_PER_HEADING:
-        return
     prev = None
     seen: set[str] = set()
     switches = 0
@@ -1128,13 +960,10 @@ def ensure_still_assets(stem: str, sections: list[Section], *, weekly: bool) -> 
     stills.mkdir(parents=True, exist_ok=True)
     catalog = refresh_still_catalog()
     mapping = load_still_map(stem)
-    legacy = (not weekly) and stem in KOUHOU_STILLS_LEGACY_ONE_PER_HEADING
     if mapping and map_files_complete(mapping, headings):
-        if not legacy and len(set(mapping.values())) > 4:
+        if len(set(mapping.values())) > 4:
             raise SystemExit(f"{stem}: at most 4 stills, got {len(set(mapping.values()))}")
         return
-    if legacy:
-        raise SystemExit(f"legacy still map or files missing for {stem}")
     mapping = choose_still_map(stem, sections, catalog, generate=True)
     (stills / f"{stem}.json").write_text(
         json.dumps(mapping, ensure_ascii=False, indent=2) + "\n",
