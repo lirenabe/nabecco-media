@@ -875,8 +875,14 @@ def build_video(args: argparse.Namespace) -> Path:
     stem = script_path.stem
     weekly = args.kind == "weekly" or stem.startswith("weekly")
     sections = shared.parse_script(script_path)
+    headings = [sec.heading for sec in sections]
     if weekly:
         shared.require_weekly_script(sections)
+    shared.ensure_still_assets(stem, sections, weekly=weekly)
+    if weekly:
+        shared.require_weekly_still_run(stem, headings)
+    else:
+        shared.require_kouhou_still_run(stem, headings)
     audio_work = DATA / "work" / (args.reuse_audio_stem or stem)
     needed = section_audio_paths(
         sections,
