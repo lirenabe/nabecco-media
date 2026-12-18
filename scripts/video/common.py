@@ -851,7 +851,7 @@ def generate_anime_still(dest: Path, prompt: str, stem: str) -> None:
     key = _env_value("GEMINI_API_KEY")
     if not key:
         raise SystemExit(
-            "GEMINI_API_KEY missing; cannot generate inset stills with Nano Banana Pro. "
+            "GEMINI_API_KEY missing; cannot generate inset stills. "
             "Ask the operator before switching tools."
         )
     if not STILL_GEN.is_file():
@@ -883,12 +883,12 @@ def generate_anime_still(dest: Path, prompt: str, stem: str) -> None:
     )
     if proc.returncode != 0:
         raise SystemExit(
-            f"Nano Banana Pro still generation failed for {dest.name} "
+            f"inset still generation failed for {dest.name} "
             f"({proc.returncode}): {proc.stderr or proc.stdout}"
         )
     matches = sorted(work.glob(f"image-{dest.stem}-*.png")) or sorted(work.glob(f"*{dest.stem}*.png"))
     if not matches:
-        raise SystemExit(f"Nano Banana Pro wrote no image for {dest.name}")
+        raise SystemExit(f"inset still generator wrote no image for {dest.name}")
     im = Image.open(matches[-1]).convert("RGB")
     im = im.resize((1280, 720), Image.Resampling.LANCZOS)
     draw = ImageDraw.Draw(im)
@@ -1106,7 +1106,7 @@ def choose_still_map(
 
 
 def ensure_still_assets(stem: str, sections: list[Section], *, weekly: bool) -> None:
-    """Reuse a related still from catalog metadata, or generate with Nano Banana. At most 4."""
+    """Reuse a related still from catalog metadata, or generate a new still. At most 4."""
     headings = [section.heading for section in sections]
     stills = DATA / "stills"
     stills.mkdir(parents=True, exist_ok=True)
