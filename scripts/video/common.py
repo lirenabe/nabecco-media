@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -406,7 +407,9 @@ def cover_fit(src: Image.Image, box_w: int, box_h: int) -> Image.Image:
 
 # Kouhou issue stills. New videos use at most 4 stills, switch at most 4 times,
 # and never leave the monitor empty. A still may stay across consecutive headings,
-# and must not return after the video has switched away. Weekly mapping is unchanged.
+# and must not return after the video has switched away.
+# A local map at data/video/stills/<stem>.json overrides or adds a video.
+# New maps reuse an existing still only when its catalog metadata matches the topic.
 # Legacy kamikoani / kosaka keep one still per heading.
 KOUHOU_ISSUE_STILLS = {
     "kouhou-village-kamikoani-2026-12": {
@@ -575,22 +578,66 @@ KOUHOU_STILLS_LEGACY_ONE_PER_HEADING = {
 }
 
 
-def require_kouhou_still_run(stem: str, headings: list[str]) -> None:
-    """New kouhou videos: <=4 stills, <=4 switches, monitor never empty, no return."""
-    if stem not in KOUHOU_ISSUE_STILLS or stem in KOUHOU_STILLS_LEGACY_ONE_PER_HEADING:
-        return
+def load_still_map(stem: str) -> dict[str, str] | None:
+    """Local still map wins. Built-in kouhou maps remain for already produced issues."""
+    local = DATA / "stills" / f"{stem}.json"
+    if local.is_file():
+        raw = json.loads(local.read_text(encoding="utf-8"))
+        if not isinstance(raw, dict) or not raw:
+            raise SystemExit(f"still map must be a non-empty object: {local}")
+        mapping: dict[str, str] = {}
+        for key, value in raw.items():
+            if not isinstance(key, str) or not isinstance(value, str) or not value:
+                raise SystemExit(f"still map entries must be heading → filename: {local}")
+            mapping[key] = value
+        return mapping
+    return KOUHOU_ISSUE_STILLS.get(stem)
+
+
+def still_filename_ok(name: str) -> bool:
+    return Path(name).name == name and name.endswith(".jpg")
+
+
+def mapped_still_name(mapping: dict[str, str], heading: str) -> str | None:
+    if heading in mapping:
+        return mapping[heading]
+    for key, name in mapping.items():
+        if heading.startswith(key + " "):
+            return name
+    return None
+
+
+def require_still_files(stem: str, headings: list[str], mapping: dict[str, str]) -> list[str]:
     stills = DATA / "stills"
-    mapping = KOUHOU_ISSUE_STILLS[stem]
-    prev = None
-    seen: set[str] = set()
-    switches = 0
+    names: list[str] = []
     for heading in headings:
-        name = mapping.get(heading)
+        name = mapped_still_name(mapping, heading)
         if not name:
             raise SystemExit(f"{stem}: heading {heading!r} has no still")
+        if not still_filename_ok(name):
+            raise SystemExit(f"{stem}: still name must be a jpg filename: {name}")
         path = stills / name
         if not path.is_file():
             raise SystemExit(f"still missing: {path}")
+        names.append(name)
+    return names
+
+
+def require_kouhou_still_run(stem: str, headings: list[str]) -> None:
+    """Kouhou videos need a still map. New videos: <=4 stills, <=4 switches, no empty, no return."""
+    mapping = load_still_map(stem)
+    if mapping is None:
+        raise SystemExit(
+            f"no still map for {stem}; add data/video/stills/{stem}.json "
+            "or a built-in map. Older Cursor inset stills are not used"
+        )
+    names = require_still_files(stem, headings, mapping)
+    if stem in KOUHOU_STILLS_LEGACY_ONE_PER_HEADING:
+        return
+    prev = None
+    seen: set[str] = set()
+    switches = 0
+    for name in names:
         if prev is None:
             seen.add(name)
         elif name != prev:
@@ -605,25 +652,500 @@ def require_kouhou_still_run(stem: str, headings: list[str]) -> None:
         raise SystemExit(f"{stem}: at most 4 still switches, got {switches}")
 
 
+def require_weekly_still_run(stem: str, headings: list[str]) -> None:
+    mapping = load_still_map(stem)
+    if mapping is None:
+        raise SystemExit(
+            f"no still map for {stem}; add data/video/stills/{stem}.json. "
+            "Older Cursor inset stills are not used"
+        )
+    names = require_still_files(stem, headings, mapping)
+    prev = None
+    seen: set[str] = set()
+    switches = 0
+    for name in names:
+        if prev is None:
+            seen.add(name)
+        elif name != prev:
+            switches += 1
+            if name in seen:
+                raise SystemExit(f"{stem}: still {name} returns after the video switched away")
+            seen.add(name)
+        prev = name
+    if len(seen) > 4:
+        raise SystemExit(f"{stem}: at most 4 stills, got {len(seen)}")
+    if switches > 4:
+        raise SystemExit(f"{stem}: at most 4 still switches, got {switches}")
+
+
+STILL_STYLE = (
+    "Japanese TV anime illustration, 16:9 landscape, clean cel shading, ink outlines, "
+    "soft natural daylight, gentle anime color. "
+    "NOT a photograph, NOT photorealistic, NOT 3D CGI. "
+    "No readable text, no logos, no signage letters, no watermark, no UI. "
+    "Do not copy a real famous building, street, or landmark. "
+    "If people appear, they are stylized anime figures, not a real person; "
+    "prefer backs, distant figures, or no faces. "
+    "Keep the main subject in the center third so a monitor crop still reads."
+)
+STILL_GEN = REPO / ".agents" / "skills" / "photoreal-image" / "generate.sh"
+STILL_CATALOG = DATA / "stills" / "catalog.json"
+STILL_STRUCTURAL_HEADINGS = {
+    "オープニング",
+    "エンディング",
+    "ヘッドライン",
+    "ヘッドライン1",
+    "ヘッドライン2",
+    "ヘッドライン3",
+    "今週の秋田",
+    "イベント情報",
+}
+STILL_JA_STOP = {
+    "広報",
+    "ニュース",
+    "なべっこ",
+    "以上",
+    "詳細",
+    "公式",
+    "案内",
+    "今年",
+    "来年",
+    "今月",
+    "市内",
+    "町内",
+    "村内",
+    "令和",
+    "募集",
+    "申請",
+    "申込",
+    "申し込み",
+    "受付",
+    "期間",
+    "対象",
+    "費用",
+    "利用",
+    "実施",
+    "開催",
+    "月号",
+    "要約ページ",
+    "日程",
+    "料金",
+    "確認",
+    "確定",
+    "情報",
+    "要約",
+    "メディア",
+    "自治体",
+}
+# Specific scene tags. Bare winter streets stay unmatched so a generic opening is not reused.
+STILL_TOPIC_TAGS: dict[str, tuple[str, ...]] = {
+    "snow-removal": (
+        "除雪",
+        "除排雪",
+        "雪捨て",
+        "雪下ろし",
+        "雪かき",
+        "snowplow",
+        "snow dump",
+        "shoveling",
+        "snow blower",
+        "snow-covered house roof",
+    ),
+    "frozen-pipes": ("凍結", "水道管", "frozen", "water pipe", "insulated pipes", "shutoff valve"),
+    "library": ("図書館", "library", "picture books", "borrowed books"),
+    "concert": ("コンサート", "演奏", "concert", "music stands", "orchestra"),
+    "ski": ("スキー", "ski slope", "ski lodge"),
+    "snowshoe": ("スノーシュー", "snowshoe"),
+    "bus": ("バス", "community bus", "town bus", "tour bus", "school-route bus"),
+    "garbage": ("ごみ", "garbage", "trash bags", "waste facility"),
+    "yearend-office": ("年末年始", "closed municipal counter", "closed city-hall", "village office"),
+    "tax": ("納期限", "納期", "tax notice", "municipal envelope", "calculator"),
+    "housing": ("住宅", "apartment", "municipal apartment"),
+    "nursery": ("保育", "nursery", "daycare"),
+    "school": ("学校", "小学校", "高校", "elementary", "classroom", "school building"),
+    "jobfair": ("就職", "job-fair", "job fair"),
+    "fire": ("消防", "出初", "fire engine", "fire-brigade", "fire brigade"),
+    "election": ("選挙", "投票", "ballot"),
+    "medical": ("健診", "医療", "病院", "hospital", "clinic", "blood-pressure"),
+    "cpr": ("救命", "AED", "first-aid"),
+    "gallery": ("美術館", "記念展", "原画展", "gallery", "museum", "ceramic", "manga"),
+    "photo-exhibit": ("写真展", "photograph", "photo gallery", "aerial landscape"),
+    "namahage": ("ナマハゲ", "namahage"),
+    "festival": ("まつり", "festival", "lanterns"),
+    "lights": ("イルミネーション", "illumination", "winter lights", "Christmas lights"),
+    "zoo": ("動物園", "zoo"),
+    "sports": ("野球", "バレー", "baseball", "volleyball", "unicurl", "curling", "pickleball"),
+    "kerosene": ("灯油", "kerosene"),
+    "vacant-house": ("空き家", "vacant wooden house", "demolished wooden house"),
+    "road-close": ("通行止め", "snow-blocked", "barrier"),
+    "railway": ("鉄道", "男鹿線", "内陸線", "train", "railway"),
+    "calligraphy": ("書き初め", "calligraphy"),
+    "cafe": ("カフェ", "cafe", "tea cups"),
+    "movie": ("映画", "film screening", "blank screen"),
+    "scholarship": ("奨学", "scholarship"),
+    "water-bill": ("水道料金", "water meter"),
+    "comment": ("意見募集", "comment box"),
+    "reserve": ("予約", "calendar grid"),
+    "coming-of-age": ("二十歳", "coming-of-age"),
+    "bell": ("除夜", "bell tower"),
+    "sled": ("ソリ", "sled"),
+    "wind": ("風力", "wind"),
+    "gas": ("ガス", "gas heater"),
+    "voucher": ("商品券", "voucher"),
+    "comedy": ("お笑い", "microphone", "theater stage"),
+    "christmas": ("クリスマス", "Christmas tree"),
+    "drum": ("太鼓", "festival drum"),
+    "market": ("マルシェ", "market", "stalls"),
+    "smartphone": ("スマホ", "smartphone"),
+    "agri": ("農業", "farm", "greenhouse"),
+    "afterschool": ("学童", "after-school"),
+    "ceremony-hall": ("つどい", "civic hall entrance", "arena entrance"),
+}
+
+
+def four_hold_groups(headings: list[str]) -> list[list[str]]:
+    """Split headings into at most 4 contiguous groups. Opening and ending stay separate when present."""
+    if not headings:
+        return []
+    if len(headings) <= 4:
+        return [[heading] for heading in headings]
+    start = 1 if headings[0] == "オープニング" else 0
+    end = len(headings) - 1 if headings[-1] == "エンディング" else len(headings)
+    middle = headings[start:end]
+    groups: list[list[str]] = []
+    if start:
+        groups.append([headings[0]])
+    if middle:
+        slots = 4 - len(groups) - (1 if end < len(headings) else 0)
+        slots = max(slots, 1)
+        size = (len(middle) + slots - 1) // slots
+        for i in range(0, len(middle), size):
+            groups.append(middle[i : i + size])
+    if end < len(headings):
+        groups.append([headings[-1]])
+    if len(groups) > 4:
+        # Keep the first three groups and fold the rest into the last group before ending.
+        head, tail = groups[:3], groups[3:]
+        merged = [item for group in tail for item in group]
+        if head and head[-1] == [headings[-1]]:
+            groups = head[:-1] + [merged] + head[-1:]
+        else:
+            groups = head + [merged]
+    return groups[:4]
+
+
+def still_scene_prompt(sections: list[Section], headings: list[str]) -> str:
+    by_heading = {section.heading: section for section in sections}
+    bits: list[str] = []
+    for heading in headings:
+        section = by_heading.get(heading)
+        excerpt = ""
+        if section:
+            excerpt = " ".join(section.body.split())[:120]
+        bits.append(f"{heading}. {excerpt}".strip())
+    scene = "News monitor still for these topics: " + " / ".join(bits)
+    return f"{STILL_STYLE}\n\nScene: {scene}\n"
+
+
+def generate_anime_still(dest: Path, prompt: str, stem: str) -> None:
+    key = _env_value("GEMINI_API_KEY")
+    if not key:
+        raise SystemExit(
+            "GEMINI_API_KEY missing; cannot generate inset stills with Nano Banana Pro. "
+            "Ask the operator before switching tools."
+        )
+    if not STILL_GEN.is_file():
+        raise SystemExit(f"still generator not found: {STILL_GEN}")
+    work = DATA / "work" / stem / "still-gen"
+    work.mkdir(parents=True, exist_ok=True)
+    prompt_path = work / f"{dest.stem}.txt"
+    prompt_path.write_text(prompt, encoding="utf-8")
+    env = os.environ.copy()
+    env["GEMINI_API_KEY"] = key
+    proc = subprocess.run(
+        [
+            str(STILL_GEN),
+            "--prompt-file",
+            str(prompt_path),
+            "--slug",
+            dest.stem,
+            "--model",
+            "pro",
+            "--aspect",
+            "16:9",
+            "--out-dir",
+            str(work),
+        ],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    if proc.returncode != 0:
+        raise SystemExit(
+            f"Nano Banana Pro still generation failed for {dest.name} "
+            f"({proc.returncode}): {proc.stderr or proc.stdout}"
+        )
+    matches = sorted(work.glob(f"image-{dest.stem}-*.png")) or sorted(work.glob(f"*{dest.stem}*.png"))
+    if not matches:
+        raise SystemExit(f"Nano Banana Pro wrote no image for {dest.name}")
+    im = Image.open(matches[-1]).convert("RGB")
+    im = im.resize((1280, 720), Image.Resampling.LANCZOS)
+    draw = ImageDraw.Draw(im)
+    font = ImageFont.truetype(resolve_font(), 22)
+    text = "AI生成"
+    bbox = draw.textbbox((0, 0), text, font=font)
+    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+    pad = 6
+    x, y = 1280 - tw - 16, 720 - th - 16
+    draw.rectangle((x - pad, y - pad, x + tw + pad, y + th + pad), fill=(20, 20, 20))
+    draw.text((x, y), text, fill=(255, 255, 255), font=font)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    im.save(dest, quality=90)
+
+
+def japanese_phrases(text: str) -> set[str]:
+    found = set(re.findall(r"[一-龥ァ-ヶー]{2,}", text))
+    return {
+        phrase
+        for phrase in found
+        if phrase not in STILL_JA_STOP and phrase not in STILL_STRUCTURAL_HEADINGS
+    }
+
+
+def phrase_in_text(text: str, phrase: str) -> bool:
+    if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 \-]*", phrase):
+        return (
+            re.search(
+                r"(?<![A-Za-z0-9])" + re.escape(phrase.lower()) + r"(?![A-Za-z0-9])",
+                text.lower(),
+            )
+            is not None
+        )
+    return phrase in text
+
+
+def topic_tags(text: str) -> set[str]:
+    tags: set[str] = set()
+    for tag, phrases in STILL_TOPIC_TAGS.items():
+        if any(phrase_in_text(text, phrase) for phrase in phrases):
+            tags.add(tag)
+    return tags
+
+
+def scene_from_prompt_text(text: str) -> str:
+    for line in text.splitlines():
+        if line.startswith("Scene:"):
+            return line[6:].strip()
+    return ""
+
+
+def latest_still_scenes() -> dict[str, str]:
+    scenes: dict[str, tuple[float, str]] = {}
+    work = DATA / "work"
+    if not work.is_dir():
+        return {}
+    for path in work.rglob("*.prompt.txt"):
+        name = path.name
+        if not (name.startswith("image-") and name.endswith(".prompt.txt")):
+            continue
+        core = name[len("image-") : -len(".prompt.txt")]
+        parts = core.rsplit("-", 2)
+        slug = core
+        if len(parts) == 3 and parts[1].isdigit() and parts[2].isdigit():
+            slug = parts[0]
+        scene = scene_from_prompt_text(path.read_text(encoding="utf-8", errors="replace"))
+        prev = scenes.get(slug)
+        mtime = path.stat().st_mtime
+        if scene and (prev is None or mtime >= prev[0]):
+            scenes[slug] = (mtime, scene)
+    return {slug: scene for slug, (_mtime, scene) in scenes.items()}
+
+
+def load_still_catalog() -> dict[str, dict]:
+    if not STILL_CATALOG.is_file():
+        return {}
+    raw = json.loads(STILL_CATALOG.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise SystemExit(f"still catalog must be an object: {STILL_CATALOG}")
+    catalog: dict[str, dict] = {}
+    for name, meta in raw.items():
+        if not isinstance(name, str) or not isinstance(meta, dict):
+            raise SystemExit(f"still catalog entries must be filename → metadata: {STILL_CATALOG}")
+        catalog[name] = meta
+    return catalog
+
+
+def save_still_catalog(catalog: dict[str, dict]) -> None:
+    STILL_CATALOG.parent.mkdir(parents=True, exist_ok=True)
+    STILL_CATALOG.write_text(
+        json.dumps(catalog, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+
+def still_topics_for(description: str, headings: list[str], slug: str) -> list[str]:
+    tags = topic_tags(" ".join([description, slug.replace("-", " "), *headings]))
+    topics = set(tags)
+    topics.update(japanese_phrases(" ".join(headings)))
+    return sorted(topics)
+
+
+def refresh_still_catalog() -> dict[str, dict]:
+    """Keep per-image metadata about what the picture shows. Do not key reuse on issue id."""
+    catalog = load_still_catalog()
+    scenes = latest_still_scenes()
+    stills = DATA / "stills"
+    changed = False
+    for path in sorted(stills.glob("*.jpg")):
+        name = path.name
+        current = catalog.get(name) if isinstance(catalog.get(name), dict) else {}
+        description = str(current.get("description") or "") or scenes.get(path.stem, "")
+        topics = still_topics_for(description, [], path.stem)
+        entry = {"description": description, "topics": topics}
+        if catalog.get(name) != entry:
+            catalog[name] = entry
+            changed = True
+    if changed or not STILL_CATALOG.is_file():
+        save_still_catalog(catalog)
+    return catalog
+
+
+def still_relevance(query: str, meta: dict) -> int:
+    description = str(meta.get("description") or "")
+    topics = meta.get("topics") if isinstance(meta.get("topics"), list) else []
+    meta_text = description + " " + " ".join(str(item) for item in topics)
+    score = len(topic_tags(query) & topic_tags(meta_text))
+    score += len(japanese_phrases(query) & (set(str(item) for item in topics) | japanese_phrases(meta_text)))
+    return score
+
+
+def group_still_score(sections: list[Section], headings: list[str], meta: dict) -> int:
+    """Heading matches weigh more than a passing mention in the body."""
+    by_heading = {section.heading: section for section in sections}
+    score = 0
+    for heading in headings:
+        score += 3 * still_relevance(heading, meta)
+        section = by_heading.get(heading)
+        if section:
+            score += still_relevance(section.body, meta)
+    return score
+
+
+def next_generated_still_name(stem: str, index: int, reserved: set[str]) -> str:
+    stills = DATA / "stills"
+    n = index
+    while True:
+        name = f"{stem}-still-{n}.jpg"
+        if name not in reserved and not (stills / name).is_file():
+            return name
+        n += 1
+
+
+def record_generated_still(name: str, prompt: str, headings: list[str]) -> None:
+    catalog = load_still_catalog()
+    description = scene_from_prompt_text(prompt)
+    catalog[name] = {
+        "description": description,
+        "topics": still_topics_for(description, headings, Path(name).stem),
+    }
+    save_still_catalog(catalog)
+
+
+def map_files_complete(mapping: dict[str, str], headings: list[str]) -> bool:
+    stills = DATA / "stills"
+    for heading in headings:
+        name = mapped_still_name(mapping, heading)
+        if not name or not still_filename_ok(name) or not (stills / name).is_file():
+            return False
+    return True
+
+
+def choose_still_map(
+    stem: str,
+    sections: list[Section],
+    catalog: dict[str, dict],
+    *,
+    generate: bool,
+) -> dict[str, str]:
+    headings = [section.heading for section in sections]
+    mapping: dict[str, str] = {}
+    used: set[str] = set()
+    for index, group in enumerate(four_hold_groups(headings), start=1):
+        reused = None
+        best_score = 0
+        for still_name in sorted(catalog):
+            if still_name in used or not still_filename_ok(still_name):
+                continue
+            if not (DATA / "stills" / still_name).is_file():
+                continue
+            meta = catalog.get(still_name)
+            if not isinstance(meta, dict):
+                continue
+            score = group_still_score(sections, group, meta)
+            if score > best_score:
+                best_score = score
+                reused = still_name
+        if reused and best_score >= 1:
+            name = reused
+            print(f"[{stem}] reuse {name} for {group[0]} (score {best_score})")
+        elif not generate:
+            name = f"{stem}-still-{index}.jpg"
+            print(f"[{stem}] no related still for {group[0]}; would generate {name}")
+        else:
+            name = next_generated_still_name(stem, index, used)
+            prompt = still_scene_prompt(sections, group)
+            print(f"[{stem}] generating still {name}")
+            generate_anime_still(DATA / "stills" / name, prompt, stem)
+            record_generated_still(name, prompt, group)
+            catalog[name] = load_still_catalog().get(name, {})
+        used.add(name)
+        for heading in group:
+            mapping[heading] = name
+    return mapping
+
+
+def ensure_still_assets(stem: str, sections: list[Section], *, weekly: bool) -> None:
+    """Reuse a related still from catalog metadata, or generate with Nano Banana. At most 4."""
+    headings = [section.heading for section in sections]
+    stills = DATA / "stills"
+    stills.mkdir(parents=True, exist_ok=True)
+    catalog = refresh_still_catalog()
+    mapping = load_still_map(stem)
+    legacy = (not weekly) and stem in KOUHOU_STILLS_LEGACY_ONE_PER_HEADING
+    if mapping and map_files_complete(mapping, headings):
+        if not legacy and len(set(mapping.values())) > 4:
+            raise SystemExit(f"{stem}: at most 4 stills, got {len(set(mapping.values()))}")
+        return
+    if legacy:
+        raise SystemExit(f"legacy still map or files missing for {stem}")
+    mapping = choose_still_map(stem, sections, catalog, generate=True)
+    (stills / f"{stem}.json").write_text(
+        json.dumps(mapping, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    print(f"[{stem}] wrote still map with {len(set(mapping.values()))} stills")
+    if len(set(mapping.values())) > 4:
+        raise SystemExit(f"{stem}: at most 4 stills, got {len(set(mapping.values()))}")
+
+
 def pick_photo(stem: str, heading: str, index: int) -> Path:
     stills = DATA / "stills"
-    issue_stills = KOUHOU_ISSUE_STILLS.get(stem)
-    if issue_stills:
-        if stem not in KOUHOU_STILLS_LEGACY_ONE_PER_HEADING:
-            unique = set(issue_stills.values())
-            if len(unique) > 4:
-                raise SystemExit(f"{stem}: at most 4 stills, got {len(unique)}")
-        name = issue_stills.get(heading)
-        if not name:
-            raise SystemExit(f"no still mapped for {stem} heading {heading!r}")
-        path = stills / name
-        if not path.is_file():
-            raise SystemExit(f"still missing: {path}")
-        return path
-    raise SystemExit(
-        f"no still map for {stem} heading {heading!r}; "
-        "older Cursor inset stills are not used"
-    )
+    mapping = load_still_map(stem)
+    if mapping is None:
+        raise SystemExit(
+            f"no still map for {stem} heading {heading!r}; "
+            "older Cursor inset stills are not used"
+        )
+    name = mapped_still_name(mapping, heading)
+    if not name:
+        raise SystemExit(f"no still mapped for {stem} heading {heading!r}")
+    if not still_filename_ok(name):
+        raise SystemExit(f"{stem}: still name must be a jpg filename: {name}")
+    path = stills / name
+    if not path.is_file():
+        raise SystemExit(f"still missing: {path}")
+    return path
 
 def split_cues(text: str) -> list[str]:
     parts = re.split(r"(?<=[。！？\n])", text)

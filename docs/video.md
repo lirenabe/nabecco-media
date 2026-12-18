@@ -20,7 +20,7 @@
 - 読み上げは女性 `ja-JP-Neural2-B` と男性 `ja-JP-Neural2-D` を話題ごとに交代する。最初の話題までは女性ひとり。週刊の「今週の秋田」「イベント情報」は段落（話題）ごとに交代する。`--no-alternate-voices` で従来どおり女性1声
 - 週刊原稿の見出し順と、各固定セクションの読み上げ先頭は固定である。変えると `npm run video` は音声合成の前に止まる
 - 字幕は焼き込み
-- はめ込み画像は `data/video/stills/`（ローカル。gitignore）
+- はめ込み画像は `data/video/stills/`（ローカル。gitignore）。対応表は同ディレクトリの `<script-stem>.json`（見出し→ファイル名）。画像ごとのメタ情報は `catalog.json` に、どの号で使ったかではなく何が写っているかを残す。すでに対応表と画像が揃っている動画は、その対応のまま使う。新しい対応を組むときは、動画の話題とメタ情報の関連度を見て既存画像を流用する。関連の薄いものしかないときは、動画1本あたり最大4枚まで Nano Banana Pro（`gemini-3-pro-image`）でアニメ調の静止画を生成して続ける。無い広報号は生成スクリプト内の号別対応を使う。上小阿仁村・小坂町の既存の見出しごと対応だけは例外。生成に失敗したとき、またはキーが無いときは止める
 - 自治体名の読みは [`dict/tts-akita-municipalities.yml`](../dict/tts-akita-municipalities.yml) を SSML `<sub alias>` で適用（例: 藤里町 → ふじさとまち）。字幕・画面の漢字表記はそのまま
 
 見出しの順は `オープニング`、`ヘッドライン`、`ヘッドライン1` から `ヘッドライン3` までです。最大3つで、半角スペースのあとに話題名を足せます。そのあとが `今週の秋田`、`イベント情報`、`エンディング` です。読み上げの先頭は次のとおりです。
@@ -43,7 +43,7 @@
 | `scripts/video/upload.py` | YouTube アップロード（予約公開可） | 追跡 |
 | `dict/tts-akita-municipalities.yml` | 自治体の正しい読み（TTS 用。字幕は漢字のまま） | 追跡 |
 | `data/video/scripts/` | 読み上げ原稿（`weekly-volN.txt` など） | 非追跡 |
-| `data/video/stills/` | はめ込み画像 | 非追跡 |
+| `data/video/stills/` | はめ込み画像、号ごとの対応表 `<script-stem>.json`、画像メタ情報 `catalog.json` | 非追跡 |
 | `data/video/anime/` | アニメ版の共通スタジオ素材（人物プレート、ロゴ入り背景） | 非追跡 |
 | `data/video/out/` | 完成 MP4 | 非追跡 |
 | `data/video/work/` ほか | 中間生成物 | 非追跡 |
