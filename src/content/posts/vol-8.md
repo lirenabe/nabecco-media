@@ -4,7 +4,7 @@ pubDate: 2026-12-19
 vol: 8
 description: 南秋地域広域マイタウンバスの周年記念、太平山スキー場オーパスの今季オープン、八郎潟町の一日市裸参り
 image: /images/generated/vol-8/nanshu-mytown-bus.jpg
-draft: true
+draft: false
 ---
 
 # 南秋地域広域マイタウンバスの周年記念
