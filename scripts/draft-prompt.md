@@ -2,15 +2,16 @@
 
 Use this file for **Step C — 記事下書き**. The runtime dependency is **files on disk**, not any specific IDE or LLM vendor.
 
-## Core concept — media 読み物 (not a 広報 digest)
+## Core concept — media 読み物 (weekly articles only)
 
-なべっこ is a **weekly media**. Each issue must read as **articles / 読み物** for residents.
+なべっこ is a **weekly media**. Each issue must read as a **human article / 読み物** for residents: local information they can enjoy learning. It is not a technical manual, a report, or a string of clipped factual sentences.
 
-- **Do:** select what matters, frame why it matters this week, rewrite as weekly-media prose
-- **Do not:** paste or lightly paraphrase 広報 into a summary dump
+- **Do:** select what matters, frame why it matters this week, rewrite as weekly-media prose a person would read
+- **Do not:** paste or lightly paraphrase 広報 into a summary dump, or compress facts into report-style short sentences
 - Avoid 広報まとめ口調, bullet-only PR calendars, and “extract → list” voice
 - Sources stay official; the **writing** is media, not a clipping service
-- Applies to selection, framing, and style in every section
+- Applies to selection, framing, and style in every section of `vol-N.md`
+- Does **not** apply to 参照層 summaries (`src/content/kouhou/`); those follow `scripts/kouhou-summary-prompt.md`
 
 > Policy note: operators may ask an **agent** to follow these steps. That is an operational choice, not a code dependency. Any LLM adapter can plug in behind the same I/O contract without changing fetch/YAML/extract.
 
@@ -160,15 +161,17 @@ Hand-written duplicates are forbidden.
 - First selected topic: `# {生成タイトル}` (sole body h1)
 - Further pickups (if any): `## {生成タイトル}`
 - Place **1–3** such blocks **before** `## 直近のイベント情報`
-- **Candidate pool:** topics that would otherwise go in 直近 or 今週のあきた, with enough content for **10+ lines** of prose
+- **Candidate pool:** topics that would otherwise go in 直近 or 今週のあきた. Each needs enough **source facts** for **10+ lines** of prose a person can read. Count only facts already in the extract. Restating the same date, place, or title does not create those lines. If the extract cannot support 10+ lines without padding or invented facts, do not select that topic as a pickup
 - **Select 1–3** from candidates; **remove** them from 直近のイベント情報 and 今週のあきた (no duplicate)
 - **Baseline criteria (locked):** (a) eye-catching title, (b) interesting topic — **only these two**
+- **Title:** name the event or the thing that matters（例: 催しの正式名、周年、季節の始まり）. Do **not** make the date, the fare, or 「開く」 the title. Do not restate the title in the first sentence
 - **No image-as-selection:** do **not** pick (or skip) a topic because a 広報 extract photo exists or is missing. Photos are never a selection gate
 - **AI visuals (after selection):** for each chosen pickup, generate from **topic text** (`docs/ai-generated-images.md`).
   Optional: one free-stock image as light/composition reference only (never 広報 photos; never embed stock).
   Save under `public/images/generated/vol-N/`. Short corner watermark (`AI生成`). Alt may say AI生成.
   No long prose disclosure. Faces, including children, must not depict a real person. If a face looks like a real person, ask the operator. Follow the image tool’s ToS. Keep `draft: true`
-- Body: media 読み物 and ですます. Full citation. **10+ lines** of prose (no 広報写真). Not a PR digest.
+- Body: media 読み物 and ですます. Full citation. **10+ lines** of prose a person can read (no 広報写真). Not a PR digest or a clipped report.
+- **10+ lines are not a padding quota.** Reach them with unused facts already in the source（何の催しか、誰向けか、そこで何ができるか、条件）. Do **not** add a sentence that only restates a fact already written（「見に行けます」「寄れます」「始まります」）. Empty closers and same-fact restatements do not count toward the 10 lines. If those facts are not in the source, leave the pickup shorter and report the shortfall — do not invent, and do not pad.
 - **口コミ (optional):** when `posts.json` has a clear match, weave **1（max 2）** into the pickup.
 - Same: paragraph break + 1 media sentence + oEmbed + citation.
 - Same: prefer mid-article after a scene/claim; end-of-pickup before the AI image / 広報出典 is OK.
@@ -185,7 +188,7 @@ Hand-written duplicates are forbidden.
 - **Exclude** topics already used as ピックアップ in this issue
 - **Headings:** `### {県北|県央|県南}` then `#### {題名}` for each event
 - **Each item:** date, place, what it is, full citation (fee / capacity / signup when clear)
-- **Charm OK:** about **3–5 phone-screen lines** of context per item (not 要項-only; not a long essay)
+- **Charm OK:** about **3–5 phone-screen lines** of context per item (not 要項-only; not a long essay). Write unused source facts so a person can tell what the event is and who it is for. Do **not** stop at a clipped 要項, and do **not** lengthen the item by restating the date, venue, or fee
 - **Do not** embed 広報 extract photos in this section
 - **Info note (required):** immediately under the `##` heading, before any lead or items, insert:
 
@@ -237,12 +240,14 @@ Hand-written duplicates are forbidden.
    Never pass 広報 images into the generator.
 7. **Prose review loop** (not textlint): `npm run prose-review -- --vol N` then `scripts/prose-review-prompt.md`.
    Fix voice / process-meta / region h3 / 口コミ1文 / citations / AI disclosure. Re-run until clean.
+   If `.agents/skills/natural-japanese/SKILL.md` is present, read it before writing. Weekly 読み物 wins over that skill’s work-document brevity. After the draft, run its `scripts/lint.py` when the environment can. If `uv` or `sudachipy` is missing, follow `references/manual-checklist.md` and say so. Do not skip the Japanese check. Do not install packages unless the operator asks. Lint findings are suspicions, not an automatic rewrite list.
 8. Stop for **human review**. Keep `draft: true` until an operator explicitly clears it for publish.
 
 ## Hard rules
 
-- **Media 読み物 first** — never ship a municipal 広報誌のまとめ / extract digest; rewrite into weekly-media voice
+- **Media 読み物 first** — weekly issues are human articles for enjoying local information. Never ship a municipal 広報誌のまとめ / extract digest, or a technical-report string of clipped sentences. Rewrite into weekly-media voice
 - Ban 広報まとめ口調 and bullet-dumps of PR text; use connective prose and clear framing
+- This 読み物 baseline is for `vol-N.md` only. 参照層 pages stay summaries under `scripts/kouhou-summary-prompt.md`
 - Japanese Markdown only for the article body
 - Body h1 is **only** the first pickup title (never `第N号`)
 - Frontmatter `description` is **required** (topic share line); do not leave it empty or copy `title` into it
@@ -259,7 +264,7 @@ Hand-written duplicates are forbidden.
 - New issues ship with **`draft: true`**; clear the flag only when intentionally publishing
 - **Privacy:** no 私人の氏名; no 070/080/090 mobiles in article body（問い合わせは部署・団体＋固定電話のみ）
 - **ピックアップ:** first `#`, later `##`; no umbrella ピックアップ heading
-- Same: select 1–3 by (a) title + (b) topic only — **never** by image availability. 10+ lines of prose that stand alone if images are later dropped. Remove from the other two sections. Add AI images after selection (not 広報 photos)
+- Same: select 1–3 by (a) title + (b) topic only — **never** by image availability. Title names the event, not the date, fare, or 「開く」. Write 10+ lines of prose that stand alone if images are later dropped. Restatement and empty closers do not count. Padding to reach 10 lines is forbidden. Remove from the other two sections. Add AI images after selection (not 広報 photos)
 - **`## 直近のイベント情報`:** future only; ~3-month horizon; `###` 県北→県央→県南; theme sort then **date descending**
 - Same section: info-note under h2; `####` items; `問い合わせ: …` house style
 - Same section: 3–5 charm lines OK; no pickup duplicates

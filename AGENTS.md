@@ -36,7 +36,7 @@ npm run prose-review -- --vol N
 
 Write `src/content/posts/vol-N.md`, run **prose-review**, then **stop for human review** (no auto-push). Step B needs Python 3 + `pymupdf` (see `scripts/requirements-kouhou.txt`; `pypdf` is fallback only). Image-only PDFs need `tesseract` + `tesseract-lang` (`brew install tesseract tesseract-lang`).
 
-Step C: weekly **media 読み物** (not a 広報 digest). ですます; full citations (no 「同上」).
+Step C: weekly **media 読み物** — human articles for enjoying local information, not a 広報 digest or a clipped report. Do not pad line counts by restating a fact already written. ですます; full citations (no 「同上」). This baseline is for `vol-N.md` only.
 Do **not** copy 広報 extract photos into `public/images/kouhou/` until rights are cleared.
 New issues use `draft: true` until an operator explicitly publishes.
 
