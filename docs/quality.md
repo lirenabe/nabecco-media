@@ -24,7 +24,7 @@ Git hook: `simple-git-hooks` + `lint-staged`（`npm install` で有効化）。�
 | a11y | Playwright + axe（WCAG A/AA）＋ 375 / 1280 の横溢れスモーク。`.threads-embed`（公式 Threads oEmbed）は第三者 UI のため axe 対象外。iframe には `title` を付与 | CI のみ | はい |
 | SEO / OGP | `scripts/check-seo.mjs`（title / description / canonical / lang / og:* / twitter:card / RSS alternate・`/rss.xml` / robots / sitemap） | CI のみ | はい |
 | ファクトチェック（LLM） | stub（`npm run factcheck`） | 手動 / `workflow_dispatch` のみ | **いいえ** |
-| 文章の書き方（読み物・束ね・口コミ1文） | `npm run prose-review`（チェックリスト＋軽い禁則警告。textlint とは別） | 手動（下書き後・公開前） | **いいえ** |
+| 文章の書き方（読み物の通読・束ね・口コミ1文） | `npm run prose-review`（チェックリスト＋軽い禁則警告。通読が本体。言い直しの水増しは不合格。textlint とは別。週刊記事のみ）。日本語の機械検出は natural-japanese の lint。動かないときは同スキルの手動チェック | 手動（下書き後・公開前） | **いいえ** |
 | pre-commit 相当（指定ファイル） | `npm run check:precommit-content`（textlint + posts の citations/privacy/embeds。hook と同じ系統） | 手動（下書き後） | **いいえ** |
 | 公開不適合のざっくり検出 | `npm run check:public-content`（個人名・ホームパス等のヒューリスティック） | 手動（コミット／PR 前） | **いいえ** |
 | 記事の私人連絡先 | `npm run check:posts-privacy`（`src/content/posts` 内の 070/080/090） | CI + pre-commit（posts） | はい |
@@ -68,7 +68,7 @@ npm run check:threads-embeds
 
 **ファクトチェックの限界:** 自動での真偽判定は行いません。実質的なガードは「まとまった本文セクションに URL または `> 出典` があること」と、公開前の人の確認（[POLICY.md](../POLICY.md)）です。プレースホルダ（「ここに書く」）は免除されます。
 
-**文章の書き方チェック:** textlint では拾えないメディア声・工程メタ・地域のみ h3・口コミ1文などを、[`scripts/prose-review-prompt.md`](../scripts/prose-review-prompt.md) に沿って人が（またはエージェントが）直します。`npm run prose-review -- --vol N`。CI の合否には入れません。
+**文章の書き方チェック:** textlint では拾えない読み物としての通読・メディア声・工程メタ・地域のみ h3・口コミ1文などを、[`scripts/prose-review-prompt.md`](../scripts/prose-review-prompt.md) に沿って人が（またはエージェントが）直します。チェックリストの消化や機械警告なしだけでは合格にしません。対象は週刊記事で、参照層の要約には当てません。`npm run prose-review -- --vol N`。CI の合否には入れません。
 
 **デザインチェックの対象:** テンプレート出力に見える装飾として、`box-shadow`（`none` 以外）を設定する CSS ルールを検出します。角丸と細い罫線は許容します。
 
