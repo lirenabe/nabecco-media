@@ -213,6 +213,10 @@ Hand-written duplicates are forbidden.
 #### `## 今週のあきた` (locked)
 
 - **Past only:** what already happened / recent buzz (not the future-events list)
+- **Look-back from 広報:** December-style issues are printed before the events. If 広報 announced a date in this past week, keep the item. Keep it even when the extract has no result report. Do **not** drop it just because only the advance notice exists. That would empty the official side of 今週のあきた
+- **How to write that look-back:** past tense, as that week's event. Use only facts in the 広報 notice and any 口コミ. Those facts include date and place. They also include program, fee and performers. Do **not** write 「予定されていました」「ことになっていました」「案内でした」. Do **not** invent turnout or winners. Do **not** invent the day's atmosphere or a cancellation unless 広報 or 口コミ says so. A passed date is not a result report. It is also not a reason to omit the announced program
+- **口コミ on that tip:** if a post matches, the scene leads and 広報 supports date and place. 口コミ stays hearsay
+- **Sources:** weekly facts and citations come from 広報 and 口コミ only. Do not fill a hole from a venue blog, a newspaper, or a municipal page that is not the 広報 listing
 - **Window:** roughly **within 1 week** before run / issue time
 - **Grouping:** `###` is **地域のみ**（県北／県央／県南）. **Never put theme in the h3.** Theme only orders items inside the region.
 - **Region order:** always **県北 → 県央 → 県南** (skip empty).
@@ -257,6 +261,8 @@ Hand-written duplicates are forbidden.
 - No丸写し of 広報 text
 - Do not invent dates, places, or fees — omit if unclear
 - **出典は省略しない** — full citation every time; no 「同上」「同」「前掲」
+- **Sources for weekly articles:** 広報 and 口コミ only. Do not cite venue blogs, newspapers, or non-広報 municipal pages
+- **`## 今週のあきた` look-back:** keep 広報 events whose announced dates fell in the past week, even without a result report. Write the announced facts in past tense. Ban 「予定されていました」. Do not invent results
 - **Do not embed 広報 extract photos.** Never link `data/`. Do not commit under `public/images/kouhou/`. Never use them as AI reference input
 - **AI pickup images:** topic text primary; optional free-stock for light/composition only (not 広報 photos; no embed).
   Faces, including children, must not depict a real person. If a face looks like a real person, ask the operator. ToS-compliant tooling. Short watermark (`AI生成`); no long body note.

@@ -680,17 +680,67 @@ def load_still_generate() -> tuple[str, str]:
     return model, style
 
 
-def still_scene_prompt(sections: list[Section], headings: list[str]) -> str:
-    _model, style = load_still_generate()
+def still_topic_from_heading(heading: str) -> str:
+    """Keep the topic after a structural heading. Do not pass narration text into the image prompt."""
+    for prefix in sorted(STILL_STRUCTURAL_HEADINGS, key=len, reverse=True):
+        if heading == prefix:
+            return ""
+        if heading.startswith(prefix + " "):
+            return heading[len(prefix) :].strip()
+    return heading.strip()
+
+
+def still_topics_for_group(sections: list[Section], headings: list[str]) -> list[str]:
+    """Topics for one inset. Use this group's headings, then the issue's other topic headings."""
     by_heading = {section.heading: section for section in sections}
-    bits: list[str] = []
+    topics: list[str] = []
+
+    def add(topic: str) -> None:
+        if topic and topic not in topics:
+            topics.append(topic)
+
     for heading in headings:
+        add(still_topic_from_heading(heading))
         section = by_heading.get(heading)
-        excerpt = ""
-        if section:
-            excerpt = " ".join(section.body.split())[:120]
-        bits.append(f"{heading}. {excerpt}".strip())
-    scene = "News monitor still for these topics: " + " / ".join(bits)
+        if section and not still_topic_from_heading(heading) and heading not in {"オープニング", "エンディング"}:
+            for tag in sorted(topic_tags(section.body)):
+                add(tag)
+    if topics:
+        return topics
+    if headings and headings[0] == "エンディング":
+        events = next((section for section in sections if section.heading == "イベント情報"), None)
+        if events:
+            for tag in sorted(topic_tags(events.body)):
+                add(tag)
+        if not topics:
+            for section in reversed(sections):
+                topic = still_topic_from_heading(section.heading)
+                if topic:
+                    add(topic)
+                    break
+        return topics
+    for section in sections:
+        topic = still_topic_from_heading(section.heading)
+        if topic:
+            add(topic)
+            break
+    return topics
+
+
+def still_scene_prompt(sections: list[Section], headings: list[str]) -> str:
+    """Build an inset prompt from this issue's topics. Do not add narration sentences or a default scene."""
+    _model, style = load_still_generate()
+    topics = still_topics_for_group(sections, headings)
+    if not topics:
+        raise SystemExit(
+            "inset still has no topic from the script; cannot invent a default scene. "
+            "Ask the operator before generating."
+        )
+    scene = (
+        "Inset illustration for these topics: "
+        + " / ".join(topics)
+        + ". Show the place or object. Do not write these words, captions, or any other letters."
+    )
     return f"{style}\n\nScene: {scene}\n"
 
 
