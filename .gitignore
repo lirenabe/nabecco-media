@@ -24,6 +24,10 @@ secrets/
 # local experiments (video PoC, etc.)
 tmp/
 
+# Python bytecode cache
+__pycache__/
+*.py[cod]
+
 # macOS-specific files
 .DS_Store
 
