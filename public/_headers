@@ -1,0 +1,3 @@
+# ファイル名がハッシュ付きの Astro 資産だけ長期キャッシュする。HTML は標準の max-age=0 のまま。
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
