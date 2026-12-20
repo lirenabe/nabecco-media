@@ -1,0 +1,10 @@
+{
+  // 静的 Astro。自動検出に任せると @astrojs/cloudflare の SSR 構成になることがある。
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "nabecco-media",
+  "compatibility_date": "2026-12-20",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash"
+  }
+}
