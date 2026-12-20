@@ -8,7 +8,6 @@ listingUrl: "https://www.city.noshiro.lg.jp/city/koho/noshiro/back/reiwa08_2026/
 sourceUrl: "https://www.city.noshiro.lg.jp/up/files/www/city/koho/noshiro/new_438.pdf"
 sha256: "ede95cd57838d217535fdbbf5b7781b261b240de9dc82325f471946e7dfab1a0"
 generatedAt: "2026-12-19T04:51:14.048Z"
-discoveredAt: "2026-12-19T04:51:14.047Z"
 events:
   - when: "2026年11月1日 10時〜14時"
     what: "鶴形そばまつり（鶴形そばの販売、そば食堂、ガラポン抽選会）"
