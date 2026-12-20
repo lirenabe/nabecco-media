@@ -44,15 +44,16 @@ sources:
     name: 能代市
     code: "05202"
     status: active
-    listingUrl: https://www.city.noshiro.lg.jp/city/koho/noshiro/back/reiwa08_2026/
+    listingUrl: https://www.city.noshiro.lg.jp/city/koho/noshiro/
     fetch:
       strategy: issue-then-pdf
       pick: first
-      issueHrefPattern: "/city/koho/noshiro/back/reiwa08_2026/\\d+"
+      issueHrefPattern: "/city/koho/noshiro/\\d+"
+      issueTextPattern: "最新号"
       pdfHrefPattern: "\\.pdf($|\\?)"
       preferTextPattern: "一括"
       preferHrefPattern: "new_\\d+\\.pdf"
-    notes: 令和8年バックナンバー。先頭が最新号（新しい月が上）。一括 PDF（new_*.pdf／「一括ページ」）を優先。
+    notes: 広報トップの「最新号」案内ページ。バックナンバー一覧は最新号が載るまで遅れる。一括 PDF（new_*.pdf／「一括ページ」）を優先。
 
   - id: city-yokote
     name: 横手市
