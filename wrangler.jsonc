@@ -3,6 +3,7 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "nabecco-media",
   "compatibility_date": "2026-12-20",
+  "workers_dev": false,
   "assets": {
     "directory": "./dist",
     "html_handling": "auto-trailing-slash"
