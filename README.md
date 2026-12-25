@@ -2,8 +2,8 @@
 
 秋田県および全市町村の公式広報と、街の声を週ごとに要約・統合するオープンソース地域メディアです。
 
-- **サイト（確認用）:** [GitHub Pages](https://lirenabe.github.io/nabecco-media/)
-- **カスタムドメイン:** `nabecco.media`（DNS は Pages 向け。HTTPS の状態は [docs/deploy-dns.md](./docs/deploy-dns.md)）
+- **サイト:** [https://nabecco.media/](https://nabecco.media/)
+- **配信:** Cloudflare Workers（DNS / HTTPS は [docs/deploy-dns.md](./docs/deploy-dns.md)）
 - **リポジトリ:** [lirenabe/nabecco-media](https://github.com/lirenabe/nabecco-media)
 - **方針:** バナー広告なし。個人の寄付と店舗・企業・団体のサポートで支える（[SPONSORS.md](./SPONSORS.md)）
 
@@ -22,7 +22,7 @@
 
 - [Astro](https://astro.build)（静的出力）
 - Content Collections（`src/content/posts/`）
-- GitHub Pages 想定（カスタムドメイン `nabecco.media`）
+- Cloudflare Workers Static Assets（カスタムドメイン `nabecco.media`）
 
 Node.js **22.23.4 以上**が必要です（`.node-version` あり）。
 
@@ -54,7 +54,7 @@ npm run build    # 本番ビルド → dist/
 npm run preview  # ビルド結果のプレビュー
 ```
 
-デプロイ概要: `main` への push で GitHub Pages へ公開します。詳細は [docs/deploy-dns.md](./docs/deploy-dns.md) です。
+デプロイ概要: `main` への push で Cloudflare Workers へ公開します。詳細は [docs/deploy-dns.md](./docs/deploy-dns.md) です。
 
 品質チェックの一覧とコマンドは [docs/quality.md](./docs/quality.md) です（入口: `npm run check:fast` / `npm run check`）。
 
