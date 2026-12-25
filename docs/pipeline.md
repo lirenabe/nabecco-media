@@ -54,7 +54,7 @@ npm run prose-review -- --vol N
 確認中の号が `main` に載っても、本番サイトに出さないための仕組みです。
 
 1. 新規号の Frontmatter に **`draft: true`** を付ける（雛形どおり）
-2. 本番ビルド（`astro build` / GitHub Pages）では `draft: true` の号を除外する（トップ・バックナンバー・`/issues/[slug]/`）
+2. 本番ビルド（`astro build` / Cloudflare Workers）では `draft: true` の号を除外する（トップ・バックナンバー・`/issues/[slug]/`）
 3. ローカル `npm run dev` では下書きもプレビューできる
 4. **公開するとき:** `draft: false` にするか `draft` 行を削除 → 人間確認 → merge
 

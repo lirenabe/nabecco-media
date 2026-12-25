@@ -11,7 +11,7 @@ const lastmodByUrl = buildSitemapLastmodMap(process.cwd(), site);
 
 // https://astro.build/config
 export default defineConfig({
-  // Custom domain on GitHub Pages — base stays '/'
+  // Custom domain — base stays '/'
   site,
 
   markdown: {

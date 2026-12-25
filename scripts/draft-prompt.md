@@ -135,7 +135,7 @@ Frontmatter roles:
 - `description` — **required** topic line for `<title>` / OG / メニュー・一覧（layout renders `{description} | なべっこ`）。RSS だけ末尾に発行日を添える。One short sentence or comma-joined topics; no「第N号」inside description.
 - `image` — optional OG image path. If omitted, layout uses the first Markdown image in the body, else `/og.png`.
 
-Frontmatter `draft: true` のままでは本番（`astro build` / GitHub Pages）に出ません。公開するときは `draft: false` にするか行を削除し、人間確認のうえ commit / merge します。ローカル `astro dev` では下書きもプレビューできます。詳細は [`docs/pipeline.md`](../docs/pipeline.md) の「公開ゲート」を参照。
+Frontmatter `draft: true` のままでは本番（`astro build` / Cloudflare Workers）に出ません。公開するときは `draft: false` にするか行を削除し、人間確認のうえ commit / merge します。ローカル `astro dev` では下書きもプレビューできます。詳細は [`docs/pipeline.md`](../docs/pipeline.md) の「公開ゲート」を参照。
 
 Heading map (locked):
 

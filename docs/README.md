@@ -5,7 +5,7 @@
 | 文書 | 内容 |
 | :--- | :--- |
 | [quality.md](./quality.md) | 品質チェック（textlint / リンク / デザイン / 出典 / a11y / SEO／文章レビュー） |
-| [deploy-dns.md](./deploy-dns.md) | GitHub Pages・DNS / HTTPS |
+| [deploy-dns.md](./deploy-dns.md) | Cloudflare Workers・DNS / HTTPS |
 | [pipeline.md](./pipeline.md) | 広報取得〜下書きの 3 ステップ補足・公開ゲート（`draft`）・広報画像の扱い |
 | [video.md](./video.md) | ニュース動画（TTS・静止画・字幕・YouTube 予約投稿）。記事は vol.4 から、広報は 2026-12 から |
 | [ai-generated-images.md](./ai-generated-images.md) | AI 生成画像の運用ルール（トピック文のみ・実在の人を想起させない・開示・人間確認） |

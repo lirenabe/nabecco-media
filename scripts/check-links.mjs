@@ -6,9 +6,8 @@
  * 3) linkinator crawl of built site via astro preview (CI / npm run check:links)
  *
  * Production nabecco.media URLs in built HTML (canonical / og:*) are skipped in
- * the site crawl because HTTPS for the custom domain may lag DNS; shape is
- * asserted by check-seo.mjs. Markdown docs must not ignore nabecco.media /
- * github.io — use a working Pages URL until custom-domain HTTPS is ready.
+ * the site crawl; shape is asserted by check-seo.mjs. Markdown docs must not
+ * ignore nabecco.media.
  */
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
