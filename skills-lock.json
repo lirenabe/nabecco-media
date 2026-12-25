@@ -21,13 +21,6 @@
       "sourceType": "github",
       "skillPath": "skills/natural-japanese/SKILL.md",
       "computedHash": "40683c3c92259a33ba7e52cd5c65311de55103a4c9275ab832408704a6b6e81b"
-    },
-    "photoreal-image": {
-      "source": "olegspiridonovdev-spec/photoreal-image-skill",
-      "commit": "69b61b715205dffcfc0cd5dbf23c1cc269944a32",
-      "sourceType": "github",
-      "skillPath": "SKILL.md",
-      "computedHash": "b6a2e1ae2e55be9b04be18fb795767e9c9909325866f4786f4a822cab5d287d6"
     }
   }
 }

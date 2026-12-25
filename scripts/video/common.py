@@ -510,7 +510,7 @@ def require_weekly_still_run(stem: str, headings: list[str]) -> None:
         raise SystemExit(f"{stem}: at most 4 still switches, got {switches}")
 
 
-STILL_GEN = REPO / ".agents" / "skills" / "photoreal-image" / "generate.sh"
+STILL_GEN = REPO / "scripts" / "generate-image.sh"
 STILL_CATALOG = DATA / "stills" / "catalog.json"
 STILL_GENERATE = DATA / "stills" / "generate.json"
 STILL_STRUCTURAL_HEADINGS = {

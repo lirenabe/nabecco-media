@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# photoreal-image / generate.sh
-# Sends a finished photoreal prompt to the best available photorealism model,
-# saves the PNG + a .prompt.txt sidecar to ~/Downloads.
+# generate-image.sh — send a finished prompt to an image model and save PNG + sidecar.
+# MIT, see generate-image.LICENSE.
 #
 # Usage:
-#   ./generate.sh --prompt-file FILE --slug short-description [options]
+#   ./generate-image.sh --prompt-file FILE --slug short-description [options]
 #
 # Options:
 #   --prompt-file FILE   File containing the full prompt (required)
@@ -12,18 +11,18 @@
 #   --aspect RATIO       1:1 3:2 2:3 4:3 3:4 4:5 5:4 16:9 9:16 21:9  (default 16:9)
 #   --size TIER          1K | 2K | 4K  (default 2K) — output resolution
 #   --model NAME         auto | pro | gpt | draft | flux | legacy | <exact model id>
-#                        (default auto = best photorealism first)
+#                        (default auto)
 #   --quality LEVEL      low | medium | high  (default high; OpenAI models only)
 #   --n COUNT            number of images, 1-4 (default 1)
 #   --out-dir DIR        output directory (default ~/Downloads)
 #   --dry-run            resolve provider/model and exit without spending
 #
 # Model map (July 2026):
-#   pro    google/gemini-3-pro-image      Nano Banana Pro — best skin/material realism
-#   gpt    openai/gpt-image-2             best literal prompt adherence + in-image text
-#   draft  google/gemini-3.1-flash-image  cheap layout tests only; visibly less photoreal
+#   pro    google/gemini-3-pro-image
+#   gpt    openai/gpt-image-2
+#   draft  google/gemini-3.1-flash-image
 #   flux   bfl/flux-2-pro                 optional, needs BFL_API_KEY
-#   legacy openai/gpt-image-1, dall-e-3   old and plasticky; kept only for comparison
+#   legacy openai/gpt-image-1, dall-e-3
 #
 # Exit codes: 0 ok | 2 bad usage | 3 no provider available | 4 all providers failed
 set -uo pipefail
@@ -99,8 +98,7 @@ esac
 case "$QUALITY" in high) DALLE_QUALITY="hd" ;; *) DALLE_QUALITY="standard" ;; esac
 
 # ---------- provider chain ----------
-# Ordered BEST PHOTOREALISM FIRST, not cheapest first — this skill exists to
-# produce photographs. Use --model draft when you deliberately want cheap.
+# Default auto tries the first available key in this order.
 CHAIN=""
 case "$MODEL" in
   auto)
@@ -142,7 +140,7 @@ if [ "$DRY" -eq 1 ]; then
   exit 0
 fi
 
-TMP=$(mktemp -d "${TMPDIR:-/tmp}/photoreal.XXXXXX") || exit 2
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/generate-image.XXXXXX") || exit 2
 trap 'rm -rf "$TMP"' EXIT
 
 # ---------- providers ----------
