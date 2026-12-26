@@ -4,7 +4,7 @@ pubDate: 2026-12-26
 vol: 9
 description: 大森山動物園の雪の動物園、あきたなつかしれとろ博覧会、なかいちウインターパーク
 image: /images/generated/vol-9/yuki-no-dobutsuen.jpg
-draft: true
+draft: false
 ---
 
 # 雪の動物園
