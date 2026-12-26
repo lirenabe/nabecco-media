@@ -1,0 +1,7 @@
+# Google TTS の語句読み（字幕は原稿の漢字のまま）
+# scripts/video/common.py が自治体辞書と合わせて SSML <sub alias="…"> に展開する。
+# 誤読しやすい言い回しだけを置く。字幕用の読点は原稿に足さない。
+
+version: 1
+readings:
+  申し込みはいりません: もうしこみは、いりません

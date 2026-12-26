@@ -21,7 +21,7 @@
 - 週刊原稿の見出し順と、各固定セクションの読み上げ先頭は固定である。変えると `npm run video` は音声合成の前に止まる
 - 字幕は焼き込み
 - はめ込み画像は `data/video/stills/`（ローカル。gitignore）。対応表は同ディレクトリの `<script-stem>.json`（見出し→ファイル名）。対応表や画像が足りないときは生成を止めず、動画1本あたり最大4枚まで用意して続ける。生成に失敗したとき、またはキーが無いときは止める
-- 自治体名の読みは [`dict/tts-akita-municipalities.yml`](../dict/tts-akita-municipalities.yml) を SSML `<sub alias>` で適用（例: 藤里町 → ふじさとまち）。字幕・画面の漢字表記はそのまま
+- 自治体名の読みは [`dict/tts-akita-municipalities.yml`](../dict/tts-akita-municipalities.yml) を SSML `<sub alias>` で適用（例: 藤里町 → ふじさとまち）。誤読しやすい語句は [`dict/tts-phrase-readings.yml`](../dict/tts-phrase-readings.yml) で同じように差し替える（例: 申し込みはいりません → もうしこみは、いりません）。字幕・画面の漢字表記はそのまま
 
 見出しの順は `オープニング`、`ヘッドライン`、`ヘッドライン1` から `ヘッドライン3` までです。最大3つで、半角スペースのあとに話題名を足せます。そのあとが `今週の秋田`、`イベント情報`、`エンディング` です。読み上げの先頭は次のとおりです。
 
@@ -42,6 +42,7 @@
 | `scripts/video/common.py` | TTS・原稿・はめ込み画像・字幕など共有ヘルパー | 追跡 |
 | `scripts/video/upload.py` | YouTube アップロード（予約公開可） | 追跡 |
 | `dict/tts-akita-municipalities.yml` | 自治体の正しい読み（TTS 用。字幕は漢字のまま） | 追跡 |
+| `dict/tts-phrase-readings.yml` | 誤読しやすい語句の読み（TTS 用。字幕は原稿のまま） | 追跡 |
 | `data/video/scripts/` | 読み上げ原稿（`weekly-volN.txt` など） | 非追跡 |
 | `data/video/stills/` | はめ込み画像と、号ごとの対応表 `<script-stem>.json` | 非追跡 |
 | `data/video/anime/` | アニメ版の共通スタジオ素材（人物プレート、ロゴ入り背景） | 非追跡 |
