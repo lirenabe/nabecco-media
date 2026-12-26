@@ -22,6 +22,7 @@ REPO = SCRIPT_DIR.parents[1]
 DATA = REPO / "data" / "video"
 ENV_PATH = REPO / ".env"
 TTS_READINGS_PATH = REPO / "dict" / "tts-akita-municipalities.yml"
+TTS_PHRASE_READINGS_PATH = REPO / "dict" / "tts-phrase-readings.yml"
 
 def _require_bin(name: str) -> str:
     path = shutil.which(name)
@@ -220,8 +221,8 @@ def require_weekly_script(sections: list[Section]) -> None:
         )
 
 
-def load_tts_readings(path: Path = TTS_READINGS_PATH) -> dict[str, str]:
-    """Load surface→yomi map from dict/tts-akita-municipalities.yml (minimal YAML)."""
+def _load_tts_readings_file(path: Path) -> dict[str, str]:
+    """Load a surface→yomi map from a minimal YAML readings file."""
     if not path.is_file():
         return {}
     readings: dict[str, str] = {}
@@ -247,8 +248,17 @@ def load_tts_readings(path: Path = TTS_READINGS_PATH) -> dict[str, str]:
     return readings
 
 
+def load_tts_readings(path: Path | None = None) -> dict[str, str]:
+    """Load municipality yomi, then phrase readings that keep captions unchanged."""
+    if path is not None:
+        return _load_tts_readings_file(path)
+    readings = _load_tts_readings_file(TTS_READINGS_PATH)
+    readings.update(_load_tts_readings_file(TTS_PHRASE_READINGS_PATH))
+    return readings
+
+
 def ssml_escape_with_readings(text: str, readings: dict[str, str]) -> str:
-    """Escape text for SSML; wrap known municipality names in <sub alias=\"yomi\">."""
+    """Escape text for SSML; wrap known surfaces in <sub alias=\"yomi\">."""
     if not readings:
         return xml.sax.saxutils.escape(text)
     surfaces = sorted(readings.keys(), key=len, reverse=True)
