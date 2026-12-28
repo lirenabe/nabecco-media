@@ -105,19 +105,11 @@ def parse_publish_at(raw: str) -> str:
 
 
 def default_video_path(stem: str) -> Path:
-    """Prefer *-anime.mp4; fall back to legacy stem.mp4 if present."""
-    anime = DATA_OUT / f"{stem}-anime.mp4"
-    if anime.is_file():
-        return anime
     return DATA_OUT / f"{stem}.mp4"
 
 
 def video_stem_from_path(path: Path) -> str:
-    """Strip .mp4 and optional -anime suffix → script stem."""
-    stem = path.stem
-    if stem.endswith("-anime"):
-        return stem[: -len("-anime")]
-    return stem
+    return path.stem
 
 
 def resolve_video_file(args: argparse.Namespace) -> Path:
@@ -132,7 +124,7 @@ def resolve_video_file(args: argparse.Namespace) -> Path:
         if not args.script_stem:
             raise SystemExit(
                 "kouhou upload needs --file … or --script-stem matching "
-                "data/video/out/<stem>-anime.mp4"
+                "data/video/out/<stem>.mp4"
             )
         path = default_video_path(args.script_stem)
     else:
@@ -173,7 +165,7 @@ def default_title(args: argparse.Namespace, file_path: Path) -> str:
 
 
 def default_thumbnail_path(file_path: Path) -> Path | None:
-    """Sibling jpg written by npm run video, e.g. weekly-vol9-anime.jpg."""
+    """Sibling jpg written by npm run video, e.g. weekly-vol9.jpg."""
     candidate = file_path.with_suffix(".jpg")
     return candidate if candidate.is_file() else None
 
@@ -323,7 +315,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Upload nabecco news video to YouTube")
     p.add_argument(
         "--file",
-        help="Path to MP4 (default: data/video/out/weekly-volN-anime.mp4)",
+        help="Path to MP4 (default: data/video/out/weekly-volN.mp4)",
     )
     p.add_argument("--kind", choices=("weekly", "kouhou"), help="Convenience naming for defaults")
     p.add_argument("--vol", type=int, help="Issue number when --kind weekly")
@@ -344,7 +336,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--tags", default="", help="Comma-separated tags")
     p.add_argument(
         "--thumbnail",
-        help="Custom thumbnail (jpg/png). Default: sibling <stem>-anime.jpg when present",
+        help="Custom thumbnail (jpg/png). Default: sibling <stem>.jpg when present",
     )
     p.add_argument(
         "--made-for-kids",
