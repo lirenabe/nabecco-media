@@ -20,6 +20,10 @@ from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 
 SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+import identity  # noqa: E402
+
 REPO = SCRIPT_DIR.parents[1]
 ENV_PATH = REPO / ".env"
 DATA_OUT = REPO / "data" / "video" / "out"
@@ -139,77 +143,39 @@ def resolve_video_file(args: argparse.Namespace) -> Path:
     return path
 
 
-def load_municipality_names() -> dict[str, str]:
-    """id → display name from sources/municipalities.yaml (no PyYAML)."""
-    path = REPO / "sources" / "municipalities.yaml"
-    if not path.is_file():
-        return {}
-    names: dict[str, str] = {}
-    current_id: str | None = None
-    for line in path.read_text(encoding="utf-8").splitlines():
-        stripped = line.strip()
-        if stripped.startswith("- id:"):
-            current_id = stripped.split(":", 1)[1].strip().strip('"').strip("'")
-        elif current_id and stripped.startswith("name:"):
-            names[current_id] = stripped.split(":", 1)[1].strip().strip('"').strip("'")
-            current_id = None
-    return names
-
-
 def parse_kouhou_stem(stem: str) -> tuple[str, int, int] | None:
-    """kouhou-<muniId>-YYYY-MM → (muniId, year, month)."""
-    if not stem.startswith("kouhou-"):
-        return None
-    rest = stem[len("kouhou-") :]
-    parts = rest.rsplit("-", 2)
-    if len(parts) != 3:
-        return None
-    muni_id, year_s, month_s = parts
-    if not (year_s.isdigit() and month_s.isdigit() and len(year_s) == 4 and len(month_s) == 2):
-        return None
-    year, month = int(year_s), int(month_s)
-    if not (1 <= month <= 12):
-        return None
-    return muni_id, year, month
+    return identity.parse_kouhou_stem(stem)
 
 
 def default_kouhou_title(stem: str) -> str:
-    parsed = parse_kouhou_stem(stem)
-    if not parsed:
-        raise SystemExit(
-            f"Cannot derive kouhou title from stem {stem!r}. "
-            "Expected kouhou-<muniId>-YYYY-MM, or pass --title."
-        )
-    muni_id, year, month = parsed
-    name = load_municipality_names().get(muni_id)
-    if not name:
-        raise SystemExit(
-            f"Unknown municipality id {muni_id!r} in stem {stem!r}. "
-            "Check sources/municipalities.yaml, or pass --title."
-        )
-    return f"{name} 広報 {year}年{month}月号｜なべっこニュース"
+    return identity.kouhou_title(stem)
 
 
 def default_title(args: argparse.Namespace, file_path: Path) -> str:
     if args.title:
         return args.title
     if args.kind == "weekly" and args.vol is not None:
-        return f"なべっこニュース 第{args.vol}号"
+        return identity.weekly_title(args.vol)
     if args.kind == "kouhou" or (args.script_stem and args.script_stem.startswith("kouhou-")):
         stem = args.script_stem or video_stem_from_path(file_path)
         return default_kouhou_title(stem)
     # --file only: try weekly / kouhou stem from filename
     stem = video_stem_from_path(file_path)
-    if stem.startswith("weekly-vol"):
-        vol_s = stem[len("weekly-vol") :]
-        if vol_s.isdigit():
-            return f"なべっこニュース 第{vol_s}号"
+    vol = identity.weekly_vol_from_stem(stem)
+    if vol is not None:
+        return identity.weekly_title(vol)
     if stem.startswith("kouhou-"):
         return default_kouhou_title(stem)
     raise SystemExit(
         "--title is required (or use --kind weekly --vol N / "
         "--kind kouhou --script-stem kouhou-<muniId>-YYYY-MM)"
     )
+
+
+def default_thumbnail_path(file_path: Path) -> Path | None:
+    """Sibling jpg written by npm run video, e.g. weekly-vol9-anime.jpg."""
+    candidate = file_path.with_suffix(".jpg")
+    return candidate if candidate.is_file() else None
 
 def resolve_weekly_vol(args: argparse.Namespace, file_path: Path) -> int | None:
     if args.kind == "weekly" and args.vol is not None:
@@ -376,7 +342,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--category", default=DEFAULT_CATEGORY, help="YouTube categoryId (25=News)")
     p.add_argument("--tags", default="", help="Comma-separated tags")
-    p.add_argument("--thumbnail", help="Optional custom thumbnail (jpg/png)")
+    p.add_argument(
+        "--thumbnail",
+        help="Custom thumbnail (jpg/png). Default: sibling <stem>-anime.jpg when present",
+    )
     p.add_argument(
         "--made-for-kids",
         action="store_true",
@@ -423,6 +392,14 @@ def main() -> None:
     publish_at = parse_publish_at(args.publish_at) if args.publish_at else None
     tags = [t.strip() for t in args.tags.split(",") if t.strip()] or None
     synthetic = not args.no_synthetic
+    thumb_path: Path | None = None
+    if args.thumbnail:
+        thumb_path = Path(args.thumbnail)
+        thumb_path = thumb_path if thumb_path.is_absolute() else REPO / thumb_path
+        if not thumb_path.is_file():
+            raise SystemExit(f"Thumbnail not found: {thumb_path}")
+    else:
+        thumb_path = default_thumbnail_path(file_path)
 
     plan = {
         "file": str(file_path),
@@ -434,7 +411,7 @@ def main() -> None:
         "tags": tags,
         "madeForKids": args.made_for_kids,
         "containsSyntheticMedia": synthetic,
-        "thumbnail": args.thumbnail,
+        "thumbnail": str(thumb_path) if thumb_path else None,
     }
     if args.dry_run:
         print(json.dumps(plan, ensure_ascii=False, indent=2))
@@ -463,13 +440,9 @@ def main() -> None:
     if publish_at:
         print(f"Scheduled publishAt (UTC): {publish_at}")
 
-    if args.thumbnail:
-        thumb = Path(args.thumbnail)
-        thumb = thumb if thumb.is_absolute() else REPO / thumb
-        if not thumb.is_file():
-            raise SystemExit(f"Thumbnail not found: {thumb}")
+    if thumb_path is not None:
         try:
-            set_thumbnail(youtube, video_id, thumb)
+            set_thumbnail(youtube, video_id, thumb_path)
         except HttpError as e:
             print(
                 f"Warning: thumbnail failed ({e.resp.status}). "

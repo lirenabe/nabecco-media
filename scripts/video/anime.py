@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Anime newscast: reusable studio plates, then per-video stills, captions, and audio."""
+"""Anime newscast: reusable studio and overlay plates, then per-video text, stills, captions, and audio."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ import struct
 import subprocess
 import sys
 import wave
+from collections import deque
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
@@ -18,6 +19,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 import common as shared  # noqa: E402
+import identity  # noqa: E402
 
 DATA = shared.DATA
 REPO = shared.REPO
@@ -37,15 +39,11 @@ LAYOUT_CROP = (130, 0, 1780, H - FOOTER_H)
 LAYOUT_VERSION = 5
 LOGO_W = 220
 LOGO_XY = (48, 20)
-# Site tokens (src/styles/tokens.css): sumi / kaki / paper / sumi-soft
-COLOR_SUMI = (26, 24, 20, 236)  # #1a1814
-COLOR_KAKI = (217, 119, 6, 242)  # #d97706
-COLOR_KAKI_DEEP = (180, 83, 9, 255)  # #b45309
-COLOR_PAPER = (247, 246, 244, 255)  # #f7f6f4
-COLOR_ON_KAKI_SOFT = (255, 236, 210, 255)
+# Site tokens (src/styles/tokens.css): sumi / kaki / seri / paper
+COLOR_SUMI = identity.COLOR_SUMI
+COLOR_PAPER = identity.COLOR_PAPER
 HEADING_GAP_AFTER_LOGO = 24
 HEADING_FADE_SEC = 0.35
-HEADING_SLIDE_PX = 80  # pattern E: fade + short horizontal slide
 
 # Native approved still boxes. Only mouth/eye pixels are swapped.
 FEATURE_BOXES = {
@@ -288,6 +286,8 @@ def prepare_plates(force: bool = False) -> None:
     ensure_source()
     if not force and plates_ready():
         print(f"plates ready: {PLATES}")
+        prepare_video_plates()
+        prepare_thumbnail_plates()
         return
     print("preparing reusable studio plates…")
     PLATES.mkdir(parents=True, exist_ok=True)
@@ -309,6 +309,8 @@ def prepare_plates(force: bool = False) -> None:
         encoding="utf-8",
     )
     print(f"plates -> {PLATES}")
+    prepare_video_plates(force=True)
+    prepare_thumbnail_plates(force=True)
 
 
 def load_plates() -> dict[str, bytes]:
@@ -482,18 +484,9 @@ def speaker_and_photos(
     return speakers, photos, cues, headings
 
 
-def default_eyebrow(args: argparse.Namespace, stem: str, weekly: bool) -> str:
-    if args.eyebrow:
-        return args.eyebrow
-    if not weekly:
-        return ""
-    vol = args.vol
-    if vol is None and stem.startswith("weekly-vol"):
-        try:
-            vol = int(stem.removeprefix("weekly-vol"))
-        except ValueError:
-            vol = None
-    return f"第{vol}号" if vol is not None else ""
+def series_heading(args: argparse.Namespace, stem: str, weekly: bool) -> str:
+    """One title for both the in-video title band and the thumbnail."""
+    return args.title or identity.thumbnail_heading(stem, weekly=weekly)
 
 
 def who_at(spans: list[tuple[float, float, str]], t: float) -> str | None:
@@ -623,18 +616,7 @@ def render_base(
 
 
 def make_monitor_png(photo: Path, path: Path) -> None:
-    mon = monitor_box()
-    pw, ph = mon[2] - mon[0], mon[3] - mon[1]
-    overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    if photo.is_file():
-        with Image.open(photo) as src:
-            fitted = shared.cover_fit(src.convert("RGB"), pw, ph)
-    else:
-        fitted = Image.new("RGB", (pw, ph), (16, 24, 32))
-    mask = Image.new("L", (pw, ph), 0)
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, pw - 1, ph - 1), radius=6, fill=255)
-    overlay.paste(fitted, (mon[0], mon[1]), mask)
-    overlay.save(path, "PNG")
+    _monitor_overlay(photo).save(path, "PNG")
 
 
 def logo_height(logo_w: int = LOGO_W) -> int:
@@ -659,45 +641,738 @@ def _fit_heading_line(text: str, font: ImageFont.ImageFont, max_w: int) -> str:
     return best
 
 
-def make_heading_png(heading: str, eyebrow: str, path: Path) -> None:
-    """Kaki title band to the right of the logo (height matches logo)."""
-    overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(overlay)
-    mon = monitor_box()
-    logo_h = logo_height()
-    accent_w = 8
-    pad_x = 20
-    band_top = LOGO_XY[1]
-    band_h = logo_h
-    band_left = LOGO_XY[0] + LOGO_W + HEADING_GAP_AFTER_LOGO
-    band_right = mon[0] - 28
+# Shared in-video overlay parts. Bump when these parts change.
+# Per-video title text, topic themes, stills, and captions are not cached here.
+VIDEO_LAYOUT_VERSION = 1
+VIDEO_MANIFEST = PLATES / "video_manifest.json"
+TITLE_ACCENT_W = 8
+TITLE_PAD_X = 20
+TITLE_FONT_SIZE = 30
+THEME_INSET = 16
+THEME_PAD_X, THEME_PAD_Y = 14, 9
+THEME_RADIUS = 8
+THEME_FONT_SIZE, THEME_MIN_FONT_SIZE = 26, 18
+THEME_SLICE = THEME_RADIUS + 2
+MONITOR_RADIUS = 6
+# Section headings that repeat in every issue of a series.
+FIXED_THEMES = {
+    "オープニング": "opening",
+    "ヘッドライン": "headline",
+    "今週の秋田": "this_week",
+    "イベント情報": "events",
+    "エンディング": "ending",
+}
+VIDEO_PLATE_NAMES = (
+    "video_title_weekly",
+    "video_title_kouhou",
+    "video_theme_band",
+    "video_monitor_mask",
+    *(f"video_theme_{slug}" for slug in FIXED_THEMES.values()),
+)
 
-    draw.rectangle(
-        (band_left, band_top, band_right, band_top + band_h),
-        fill=COLOR_KAKI,
+
+def title_band_box() -> tuple[int, int, int, int]:
+    """Inclusive box of the title band to the right of the logo (height matches logo)."""
+    left = LOGO_XY[0] + LOGO_W + HEADING_GAP_AFTER_LOGO
+    top = LOGO_XY[1]
+    return (left, top, monitor_box()[0] - 28, top + logo_height())
+
+
+def title_plate_name(weekly: bool) -> str:
+    return "video_title_weekly" if weekly else "video_title_kouhou"
+
+
+def video_fingerprint() -> dict[str, str]:
+    return {
+        "version": str(VIDEO_LAYOUT_VERSION),
+        "title": ",".join(str(v) for v in title_band_box()),
+        "colors": repr((identity.band_colors(True), identity.band_colors(False), COLOR_SUMI, COLOR_PAPER)),
+        "monitor": ",".join(str(v) for v in monitor_box()),
+        "theme": f"{THEME_INSET}:{THEME_PAD_X}:{THEME_PAD_Y}:{THEME_RADIUS}:{THEME_FONT_SIZE}:{THEME_MIN_FONT_SIZE}",
+        "fixed": ",".join(FIXED_THEMES),
+        "font": sha256(Path(shared.FONT)),
+    }
+
+
+def video_plates_ready() -> bool:
+    if not VIDEO_MANIFEST.is_file():
+        return False
+    try:
+        saved = json.loads(VIDEO_MANIFEST.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return False
+    if saved.get("fingerprint") != video_fingerprint():
+        return False
+    return all((PLATES / f"{name}.png").is_file() for name in VIDEO_PLATE_NAMES)
+
+
+def prepare_video_plates(force: bool = False) -> None:
+    """Shared in-video parts: series title bands, theme band, monitor mask, fixed themes."""
+    if not force and video_plates_ready():
+        return
+    PLATES.mkdir(parents=True, exist_ok=True)
+    left, top, right, bottom = title_band_box()
+    for weekly in (True, False):
+        band, accent = identity.band_colors(weekly)
+        plate = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(plate)
+        draw.rectangle((left, top, right, bottom), fill=band)
+        draw.rectangle((left, top, left + TITLE_ACCENT_W, bottom), fill=accent)
+        plate.save(PLATES / f"{title_plate_name(weekly)}.png", "PNG")
+
+    # Nine-slice source: the corners stay fixed and the middle stretches to each theme.
+    side = THEME_SLICE * 2 + 1
+    theme_band = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    ImageDraw.Draw(theme_band).rounded_rectangle(
+        (0, 0, side - 1, side - 1), radius=THEME_RADIUS, fill=COLOR_SUMI
     )
-    draw.rectangle(
-        (band_left, band_top, band_left + accent_w, band_top + band_h),
-        fill=COLOR_KAKI_DEEP,
+    theme_band.save(PLATES / "video_theme_band.png", "PNG")
+
+    mon = monitor_box()
+    pw, ph = mon[2] - mon[0], mon[3] - mon[1]
+    mask = Image.new("L", (pw, ph), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, pw - 1, ph - 1), radius=MONITOR_RADIUS, fill=255)
+    mask.save(PLATES / "video_monitor_mask.png", "PNG")
+
+    for heading, slug in FIXED_THEMES.items():
+        _theme_overlay(heading).save(PLATES / f"video_theme_{slug}.png", "PNG")
+
+    VIDEO_MANIFEST.write_text(
+        json.dumps(
+            {
+                "fingerprint": video_fingerprint(),
+                "plates": list(VIDEO_PLATE_NAMES),
+                "title_band": list(title_band_box()),
+                "theme_origin": [mon[0] + THEME_INSET, mon[1] + THEME_INSET],
+                "fixed_themes": FIXED_THEMES,
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
     )
-    text_x = band_left + accent_w + pad_x
-    font_head = ImageFont.truetype(shared.FONT, 30)
-    font_eye = ImageFont.truetype(shared.FONT, 20)
-    text_max = band_right - text_x - 20
-    eye_gap = 18
-    eye_w = int(font_eye.getlength(eyebrow)) + eye_gap if eyebrow else 0
-    head_line = _fit_heading_line(
-        heading, font_head, max(80, text_max - eye_w)
-    )
-    ascent, descent = font_head.getmetrics()
-    text_y = band_top + (band_h - (ascent + descent)) // 2 - 2
-    draw.text((text_x, text_y), head_line, fill=COLOR_PAPER, font=font_head)
-    if eyebrow:
-        hx = text_x + int(font_head.getlength(head_line)) + eye_gap
-        eye_ascent, eye_descent = font_eye.getmetrics()
-        eye_y = band_top + (band_h - (eye_ascent + eye_descent)) // 2
-        draw.text((hx, eye_y), eyebrow, fill=COLOR_ON_KAKI_SOFT, font=font_eye)
+
+
+def _video_plate(name: str, mode: str = "RGBA") -> Image.Image:
+    with Image.open(PLATES / f"{name}.png") as plate:
+        return plate.convert(mode)
+
+
+def make_title_png(title: str, path: Path, *, weekly: bool) -> None:
+    """Insert this video's title into the shared series title band."""
+    overlay = _video_plate(title_plate_name(weekly))
+    left, top, right, bottom = title_band_box()
+    text_x = left + TITLE_ACCENT_W + TITLE_PAD_X
+    font = ImageFont.truetype(shared.FONT, TITLE_FONT_SIZE)
+    line = _fit_heading_line(title, font, max(80, right - text_x - TITLE_PAD_X))
+    ascent, descent = font.getmetrics()
+    text_y = top + ((bottom - top) - (ascent + descent)) // 2 - 2
+    ImageDraw.Draw(overlay).text((text_x, text_y), line, fill=COLOR_PAPER, font=font)
     overlay.save(path, "PNG")
+
+
+def _stretch_theme_band(width: int, height: int) -> Image.Image:
+    src = _video_plate("video_theme_band")
+    s = THEME_SLICE
+    xs = ((0, s, 0, s), (s, s + 1, s, width - s), (s + 1, src.width, width - s, width))
+    ys = ((0, s, 0, s), (s, s + 1, s, height - s), (s + 1, src.height, height - s, height))
+    out = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    for sx0, sx1, dx0, dx1 in xs:
+        for sy0, sy1, dy0, dy1 in ys:
+            if dx1 <= dx0 or dy1 <= dy0:
+                continue
+            piece = src.crop((sx0, sy0, sx1, sy1))
+            if piece.size != (dx1 - dx0, dy1 - dy0):
+                piece = piece.resize((dx1 - dx0, dy1 - dy0), Image.Resampling.NEAREST)
+            out.paste(piece, (dx0, dy0))
+    return out
+
+
+def _theme_overlay(heading: str) -> Image.Image:
+    """Theme at the top-left of the monitor, on one line inside the image."""
+    mon = monitor_box()
+    text_max = (mon[2] - mon[0]) - THEME_INSET * 2 - THEME_PAD_X * 2
+    size = THEME_FONT_SIZE
+    font = ImageFont.truetype(shared.FONT, size)
+    while size > THEME_MIN_FONT_SIZE and font.getlength(heading) > text_max:
+        size -= 1
+        font = ImageFont.truetype(shared.FONT, size)
+    line = _fit_heading_line(heading, font, text_max)
+    ascent, descent = font.getmetrics()
+    left, top = mon[0] + THEME_INSET, mon[1] + THEME_INSET
+    width = int(math.ceil(font.getlength(line))) + THEME_PAD_X * 2 + 1
+    height = ascent + descent + THEME_PAD_Y * 2 + 1
+    overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    overlay.paste(_stretch_theme_band(width, height), (left, top))
+    ImageDraw.Draw(overlay).text(
+        (left + THEME_PAD_X, top + THEME_PAD_Y), line, fill=COLOR_PAPER, font=font
+    )
+    return overlay
+
+
+def theme_png(heading: str, path: Path) -> Path:
+    """Reuse a fixed section theme, or insert this topic into the shared theme band."""
+    slug = FIXED_THEMES.get(heading)
+    if slug is not None:
+        return PLATES / f"video_theme_{slug}.png"
+    _theme_overlay(heading).save(path, "PNG")
+    return path
+
+
+THUMB_W, THUMB_H = 1280, 720
+# Bump when the shared thumbnail plates change. Per-video text and stills are not cached here.
+THUMB_LAYOUT_VERSION = 1
+THUMB_CAST_H = 500
+THUMB_CAST_XY = (28, H - THUMB_CAST_H - 16)
+THUMB_PLATE_NAMES = ("thumb_characters", "thumb_cast", "thumb_logo", "thumb_monitor")
+THUMB_MANIFEST = PLATES / "thumb_manifest.json"
+
+
+def thumbnail_path_for(stem: str) -> Path:
+    return DATA / "out" / f"{stem}-anime.jpg"
+
+
+def _monitor_overlay(photo: Path | None) -> Image.Image:
+    mon = monitor_box()
+    pw, ph = mon[2] - mon[0], mon[3] - mon[1]
+    overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    if photo is not None and photo.is_file():
+        with Image.open(photo) as src:
+            fitted = shared.cover_fit(src.convert("RGB"), pw, ph)
+    else:
+        fitted = Image.new("RGB", (pw, ph), (16, 24, 32))
+    overlay.paste(fitted, (mon[0], mon[1]), _video_plate("video_monitor_mask", "L"))
+    return overlay
+
+
+def _thumb_dist(color: tuple[int, int, int], target: tuple[int, int, int]) -> float:
+    return math.sqrt(
+        (color[0] - target[0]) ** 2
+        + (color[1] - target[1]) ** 2
+        + (color[2] - target[2]) ** 2
+    )
+
+
+def _thumb_is_wall(color: tuple[int, int, int]) -> bool:
+    r, g, b = color
+    return r >= 232 and g >= 226 and b >= 216 and (r - b) <= 18 and abs(r - g) <= 16
+
+
+def _thumb_is_desk_green(color: tuple[int, int, int]) -> bool:
+    return _thumb_dist(color, (79, 112, 81)) <= 26
+
+
+def _thumb_is_desk_orange(color: tuple[int, int, int]) -> bool:
+    return _thumb_dist(color, (205, 124, 34)) <= 26
+
+
+def _thumb_is_desk_white(color: tuple[int, int, int]) -> bool:
+    r, g, b = color
+    return r >= 226 and g >= 216 and b >= 204 and (r - b) <= 20
+
+
+def _thumb_is_near_white(color: tuple[int, int, int]) -> bool:
+    r, g, b = color
+    return r >= 220 and g >= 210 and b >= 198 and (r - b) <= 24
+
+
+def _thumb_flood(
+    px,
+    width: int,
+    height: int,
+    pred,
+    seeds: list[tuple[int, int]],
+) -> set[tuple[int, int]]:
+    seen: set[tuple[int, int]] = set()
+    queue: deque[tuple[int, int]] = deque()
+    for x, y in seeds:
+        if 0 <= x < width and 0 <= y < height and (x, y) not in seen and pred(px[x, y]):
+            seen.add((x, y))
+            queue.append((x, y))
+    while queue:
+        x, y = queue.popleft()
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if (
+                0 <= nx < width
+                and 0 <= ny < height
+                and (nx, ny) not in seen
+                and pred(px[nx, ny])
+            ):
+                seen.add((nx, ny))
+                queue.append((nx, ny))
+    return seen
+
+
+def _thumb_font(path: str, size: int) -> ImageFont.FreeTypeFont:
+    try:
+        return ImageFont.truetype(path, size)
+    except OSError:
+        return ImageFont.truetype(shared.FONT, size)
+
+
+def _thumb_spans(mask_px, width: int, y: int, min_run: int = 20) -> list[tuple[int, int]]:
+    xs = [x for x in range(width) if mask_px[x, y]]
+    runs: list[tuple[int, int]] = []
+    if not xs:
+        return runs
+    start = prev = xs[0]
+    for x in xs[1:]:
+        if x > prev + 6:
+            if prev - start + 1 >= min_run:
+                runs.append((start, prev))
+            start = x
+        prev = x
+    if prev - start + 1 >= min_run:
+        runs.append((start, prev))
+    return runs
+
+
+def _thumb_opaque_spans(px, width: int, y: int) -> list[tuple[int, int]]:
+    xs = [x for x in range(width) if px[x, y][3] > 180]
+    runs: list[tuple[int, int]] = []
+    if not xs:
+        return runs
+    start = prev = xs[0]
+    for x in xs[1:]:
+        if x > prev + 3:
+            runs.append((start, prev))
+            start = x
+        prev = x
+    runs.append((start, prev))
+    return runs
+
+
+def thumbnail_characters(*, force: bool = False) -> Image.Image:
+    """Cut the two anchors out of the studio plate, keeping video positions."""
+    cache = PLATES / "thumb_characters.png"
+    if not force and cache.is_file() and thumb_plates_ready():
+        return Image.open(cache).convert("RGBA")
+    source = SOURCE / "base.jpg"
+    if not source.is_file():
+        raise SystemExit(f"studio source missing: {source}")
+    src = Image.open(source).convert("RGB").resize((W, H), Image.Resampling.LANCZOS)
+    width, height = src.size
+    px = src.load()
+    wall = _thumb_flood(
+        px,
+        width,
+        height,
+        _thumb_is_wall,
+        [(x, 0) for x in range(width)]
+        + [(0, y) for y in range(height)]
+        + [(width - 1, y) for y in range(height)],
+    )
+    mask = Image.new("L", (width, height), 0)
+    mp = mask.load()
+    for y in range(height):
+        for x in range(width):
+            if (x, y) not in wall and y < 545:
+                mp[x, y] = 255
+
+    runs = _thumb_spans(mp, width, 520)
+    if len(runs) < 2:
+        raise SystemExit("thumbnail character spans not found")
+    male = (max(0, runs[0][0] - 40), min(width - 1, runs[0][1] + 40))
+    female = (max(0, runs[1][0] - 40), min(width - 1, runs[1][1] + 40))
+    mid = (male[1] + female[0]) // 2
+
+    def _thumb_bg(x: int, y: int, color: tuple[int, int, int]) -> bool:
+        if (x, y) in wall or _thumb_is_wall(color):
+            return True
+        if _thumb_is_desk_green(color) or _thumb_is_desk_white(color):
+            return True
+        # Keep the kimono. The desk stripe is the same orange, so keep it only on the female side.
+        if _thumb_is_desk_orange(color) and not (x >= female[0] and y >= 670):
+            return True
+        if _thumb_is_near_white(color) and x < mid and y >= 700:
+            return True
+        return False
+
+    for y in range(530, height):
+        for span in (male, female):
+            for x in range(span[0], span[1] + 1):
+                if not _thumb_bg(x, y, px[x, y]):
+                    mp[x, y] = 255
+
+    # Grow into straw tips and sleeves. The upper-body span is narrower than the bust.
+    queue = deque((x, y) for y in range(height) for x in range(width) if mp[x, y])
+    seen = set(queue)
+    while queue:
+        x, y = queue.popleft()
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if not (0 <= nx < width and 0 <= ny < height) or (nx, ny) in seen:
+                continue
+            if (x < mid) != (nx < mid) or ny < 500:
+                seen.add((nx, ny))
+                continue
+            seen.add((nx, ny))
+            if _thumb_bg(nx, ny, px[nx, ny]):
+                continue
+            mp[nx, ny] = 255
+            queue.append((nx, ny))
+
+    # Close hair slits so the series color does not show through the hair.
+    for y in range(470, 980):
+        for x0, x1 in ((180, 1100), (1120, 1800)):
+            x = x0
+            while x < x1:
+                if mp[x, y]:
+                    x += 1
+                    continue
+                gap_start = x
+                while x < x1 and mp[x, y] == 0:
+                    x += 1
+                gap = x - gap_start
+                if (
+                    1 <= gap <= 18
+                    and gap_start > x0
+                    and x < x1
+                    and mp[gap_start - 1, y]
+                    and mp[x, y]
+                    and max(px[gap_start - 1, y]) < 140
+                    and max(px[x, y]) < 140
+                ):
+                    for gx in range(gap_start, x):
+                        mp[gx, y] = 255
+
+    rgba = src.convert("RGBA")
+    rp = rgba.load()
+    for y in range(height):
+        for x in range(width):
+            if not mp[x, y]:
+                rp[x, y] = (0, 0, 0, 0)
+                continue
+            color = px[x, y]
+            if ((x, y) in wall or _thumb_is_wall(color)) and max(color) > 180:
+                fill = None
+                for dist_px in range(1, 18):
+                    for nx, ny in (
+                        (x, y - dist_px),
+                        (x, y + dist_px),
+                        (x - dist_px, y),
+                        (x + dist_px, y),
+                    ):
+                        if (
+                            0 <= nx < width
+                            and 0 <= ny < height
+                            and mp[nx, ny]
+                            and (nx, ny) not in wall
+                            and not _thumb_is_wall(px[nx, ny])
+                        ):
+                            fill = px[nx, ny]
+                            break
+                    if fill is not None:
+                        break
+                rp[x, y] = (*(fill or color), 255)
+            else:
+                rp[x, y] = (*color, 255)
+
+    paste_x, paste_y, new_w, new_h = layout_metrics()
+    crop = rgba.crop(LAYOUT_CROP).resize((new_w, new_h), Image.Resampling.LANCZOS)
+    laid = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    laid.alpha_composite(crop, (paste_x, paste_y))
+    laid_px = laid.load()
+
+    # Desk rules cross the bust. Drop only the stubs that stick out past the restored silhouette.
+    rule_bands = []
+    for source_y in (535, 631, 649, 780):
+        laid_y = paste_y + int(round(source_y * LAYOUT_SCALE))
+        rule_bands.append((laid_y - 5, laid_y + 7))
+    rule_bands.append((H - 18, H - 1))
+
+    def _in_rule_band(y: int) -> bool:
+        return any(top <= y <= bot for top, bot in rule_bands)
+
+    def _laid_span(y: int, x0: int, x1: int) -> tuple[int, int] | None:
+        xs = [x for x in range(x0, x1) if laid_px[x, y][3] > 80]
+        if not xs:
+            return None
+        runs_here: list[tuple[int, int]] = []
+        start = prev = xs[0]
+        for x in xs[1:]:
+            if x > prev + 3:
+                if prev - start + 1 >= 8:
+                    runs_here.append((start, prev))
+                start = x
+            prev = x
+        if prev - start + 1 >= 8:
+            runs_here.append((start, prev))
+        if not runs_here:
+            return None
+        return (min(run[0] for run in runs_here), max(run[1] for run in runs_here))
+
+    for x0, x1 in ((0, 700), (700, 1250)):
+        for top, bot in rule_bands:
+            refs: list[tuple[int, int]] = []
+            for yy in range(top - 1, max(0, top - 16), -1):
+                if _in_rule_band(yy):
+                    continue
+                span = _laid_span(yy, x0, x1)
+                if span is not None:
+                    refs.append(span)
+                    break
+            for yy in range(bot + 1, min(H, bot + 16)):
+                if _in_rule_band(yy):
+                    continue
+                span = _laid_span(yy, x0, x1)
+                if span is not None:
+                    refs.append(span)
+                    break
+            if not refs:
+                continue
+            left = min(span[0] for span in refs)
+            right = max(span[1] for span in refs)
+            for y in range(max(0, top), min(H, bot + 1)):
+                for x in range(x0, x1):
+                    if laid_px[x, y][3] < 20:
+                        continue
+                    if left - 2 <= x <= right + 2:
+                        continue
+                    laid_px[x, y] = (0, 0, 0, 0)
+
+    # Hair edges can keep a short rule tick after the silhouette clip.
+    for top, bot in rule_bands:
+        ref = top - 1
+        while ref > 0 and _in_rule_band(ref):
+            ref -= 1
+        hair = [
+            x
+            for x in range(780, 1160)
+            if laid_px[x, ref][3] > 180 and max(laid_px[x, ref][:3]) < 120
+        ]
+        if len(hair) < 8:
+            continue
+        left, right = hair[0], hair[-1]
+        for y in range(max(0, top), min(H, bot + 1)):
+            for x in list(range(max(0, left - 18), left - 1)) + list(range(right + 2, min(W, right + 19))):
+                r, g, b, a = laid_px[x, y]
+                if a > 12 and (max(r, g, b) < 140 or (g > r + 4 and g > b)):
+                    laid_px[x, y] = (0, 0, 0, 0)
+
+    # The desk leaves a thin baseline under the hands. Keep the hands, drop the line.
+    def _baseline_pixel(color: tuple[int, int, int, int]) -> bool:
+        r, g, b, a = color
+        if a < 40:
+            return True
+        if max(r, g, b) < 70:
+            return True
+        return max(r, g, b) - min(r, g, b) <= 18 and 70 <= max(r, g, b) <= 210
+
+    for x in range(W):
+        y = H - 1
+        while y > 1035 and laid_px[x, y][3] < 20:
+            y -= 1
+        stripped = 0
+        while (
+            y > 1035
+            and stripped < 8
+            and laid_px[x, y][3] >= 20
+            and _baseline_pixel(laid_px[x, y])
+        ):
+            laid_px[x, y] = (0, 0, 0, 0)
+            stripped += 1
+            y -= 1
+
+    PLATES.mkdir(parents=True, exist_ok=True)
+    laid.save(cache, "PNG")
+    return laid
+
+
+def thumb_fingerprint() -> dict[str, str]:
+    return {
+        "version": str(THUMB_LAYOUT_VERSION),
+        "source": sha256(SOURCE / "base.jpg"),
+        "logo": sha256(LOGO_PATH),
+        "cast": f"{THUMB_CAST_H}:{THUMB_CAST_XY[0]}:{THUMB_CAST_XY[1]}",
+        "monitor": ",".join(str(v) for v in monitor_box()),
+    }
+
+
+def thumb_plates_ready() -> bool:
+    if not THUMB_MANIFEST.is_file():
+        return False
+    try:
+        saved = json.loads(THUMB_MANIFEST.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return False
+    if saved.get("fingerprint") != thumb_fingerprint():
+        return False
+    return all((PLATES / f"{name}.png").is_file() for name in THUMB_PLATE_NAMES)
+
+
+def prepare_thumbnail_plates(force: bool = False) -> None:
+    """Shared thumbnail layers. Title, themes, series color, and the still stay per video."""
+    if not force and thumb_plates_ready():
+        return
+    PLATES.mkdir(parents=True, exist_ok=True)
+    characters = thumbnail_characters(force=force)
+    cast = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    bbox = characters.split()[-1].getbbox()
+    if bbox is not None:
+        group = characters.crop(bbox)
+        scale = THUMB_CAST_H / group.size[1]
+        group = group.resize(
+            (max(1, int(round(group.size[0] * scale))), THUMB_CAST_H),
+            Image.Resampling.LANCZOS,
+        )
+        cast.alpha_composite(group, THUMB_CAST_XY)
+    cast.save(PLATES / "thumb_cast.png", "PNG")
+
+    logo = Image.open(LOGO_PATH).convert("RGBA")
+    logo_h = logo_height()
+    logo = logo.resize((LOGO_W, logo_h), Image.Resampling.LANCZOS)
+    logo_plate = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    plate = (
+        LOGO_XY[0] - 14,
+        LOGO_XY[1] - 10,
+        LOGO_XY[0] + LOGO_W + 14,
+        LOGO_XY[1] + logo_h + 10,
+    )
+    ImageDraw.Draw(logo_plate).rounded_rectangle(plate, radius=12, fill=(247, 244, 239, 255))
+    logo_plate.alpha_composite(logo, LOGO_XY)
+    logo_plate.save(PLATES / "thumb_logo.png", "PNG")
+
+    mon = monitor_box()
+    monitor = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(monitor)
+    draw.rounded_rectangle(
+        (mon[0] - 18, mon[1] - 18, mon[2] + 18, mon[3] + 18),
+        radius=20,
+        fill=(26, 24, 20, 255),
+    )
+    draw.rounded_rectangle(
+        (mon[0] - 5, mon[1] - 5, mon[2] + 5, mon[3] + 5),
+        radius=8,
+        fill=(184, 83, 9, 255),
+    )
+    monitor.save(PLATES / "thumb_monitor.png", "PNG")
+    THUMB_MANIFEST.write_text(
+        json.dumps({"fingerprint": thumb_fingerprint(), "plates": list(THUMB_PLATE_NAMES)}, ensure_ascii=False, indent=2)
+        + "\n",
+        encoding="utf-8",
+    )
+
+
+def thumbnail_themes(headings: list[str], *, weekly: bool, limit: int = 3) -> list[str]:
+    """A few topics for the thumbnail, kept below the series title."""
+    themes: list[str] = []
+    if weekly:
+        for heading in headings:
+            if heading.startswith("ヘッドライン") and heading != "ヘッドライン" and " " in heading:
+                topic = heading.split(" ", 1)[1].strip()
+                if topic:
+                    themes.append(topic)
+    else:
+        for heading in headings:
+            if heading not in ("オープニング", "エンディング", "ヘッドライン") and heading.strip():
+                themes.append(heading.strip())
+    return themes[:limit]
+
+
+def _wrap_theme(text: str, font: ImageFont.ImageFont, max_w: int) -> list[str]:
+    if font.getlength(text) <= max_w:
+        return [text]
+    break_at = -1
+    for i, ch in enumerate(text):
+        if ch in "のをはがにでと・、 " and 2 <= i <= len(text) - 2:
+            left = text[: i + 1].strip()
+            right = text[i + 1 :].strip()
+            if left and right and font.getlength(left) <= max_w and font.getlength(right) <= max_w:
+                break_at = i
+    if break_at < 0:
+        mid = max(1, len(text) // 2)
+        return [text[:mid], text[mid:]]
+    return [text[: break_at + 1].strip(), text[break_at + 1 :].strip()]
+
+
+def write_thumbnail(
+    stem: str,
+    *,
+    weekly: bool,
+    still: Path | None,
+    out: Path,
+    themes: list[str] | None = None,
+    title: str | None = None,
+) -> Path:
+    """Series thumbnail from shared plates plus this video's color, text, and still."""
+    prepare_plates()
+    prepare_thumbnail_plates()
+    bg = identity.band_rgb(weekly)
+    canvas = Image.new("RGBA", (W, H), (*bg, 255))
+    canvas.alpha_composite(Image.open(PLATES / "thumb_cast.png").convert("RGBA"))
+    canvas.alpha_composite(Image.open(PLATES / "thumb_logo.png").convert("RGBA"))
+    canvas.alpha_composite(Image.open(PLATES / "thumb_monitor.png").convert("RGBA"))
+    canvas.alpha_composite(_monitor_overlay(still))
+
+    heading = title or identity.thumbnail_heading(stem, weekly=weekly)
+    text_x = LOGO_XY[0]
+    mon = monitor_box()
+    max_w = mon[0] - 36 - text_x
+    heading_size = 76
+    heading_font = _thumb_font("/System/Library/Fonts/ヒラギノ角ゴシック W8.ttc", heading_size)
+    while heading_size > 52 and heading_font.getlength(heading) > max_w:
+        heading_size -= 2
+        heading_font = _thumb_font("/System/Library/Fonts/ヒラギノ角ゴシック W8.ttc", heading_size)
+    heading = _fit_heading_line(heading, heading_font, max_w)
+    logo_bottom = LOGO_XY[1] + logo_height() + 10
+    heading_y = logo_bottom + 40
+    draw = ImageDraw.Draw(canvas)
+    draw.text((text_x, heading_y), heading, fill=(255, 255, 255, 255), font=heading_font)
+    ascent, descent = heading_font.getmetrics()
+
+    theme_lines = [line.strip() for line in (themes or []) if line.strip()][:3]
+    if theme_lines:
+        theme_top = heading_y + ascent + descent + 28
+        theme_size = min(40, heading_size - 28)
+        theme_font = _thumb_font("/System/Library/Fonts/ヒラギノ角ゴシック W7.ttc", theme_size)
+        chip_pad_x = 18
+        chip_pad_y = 10
+        accent_w = 14
+        chip_inner = max_w - accent_w - chip_pad_x * 2 - 12
+        while theme_size > 26 and any(theme_font.getlength(line) > chip_inner for line in theme_lines):
+            theme_size -= 2
+            theme_font = _thumb_font("/System/Library/Fonts/ヒラギノ角ゴシック W7.ttc", theme_size)
+        theme_lines = [_fit_heading_line(line, theme_font, chip_inner) for line in theme_lines]
+        t_ascent, t_descent = theme_font.getmetrics()
+        chip_h = t_ascent + t_descent + chip_pad_y * 2
+        # Sumi stays readable on both series backgrounds. The deep series color blends into them.
+        accent = (26, 24, 20, 255)
+        for i, line in enumerate(theme_lines):
+            top = theme_top + i * (chip_h + 14)
+            text_w = theme_font.getlength(line)
+            chip = (
+                text_x,
+                top,
+                text_x + accent_w + 12 + int(text_w) + chip_pad_x,
+                top + chip_h,
+            )
+            draw.rounded_rectangle(chip, radius=12, fill=(247, 244, 239, 255), outline=accent, width=3)
+            draw.rounded_rectangle(
+                (chip[0], chip[1], chip[0] + accent_w + 8, chip[3]),
+                radius=12,
+                fill=accent,
+            )
+            draw.rectangle((chip[0] + accent_w, chip[1], chip[0] + accent_w + 8, chip[3]), fill=accent)
+            draw.text(
+                (chip[0] + accent_w + 16, top + chip_pad_y),
+                line,
+                fill=(26, 24, 20, 255),
+                font=theme_font,
+            )
+
+    frame = canvas.convert("RGB").resize((THUMB_W, THUMB_H), Image.Resampling.LANCZOS)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    frame.save(out, "JPEG", quality=90, optimize=True)
+    print(f"thumbnail: {out}")
+    return out
+
+
+def opening_still(stem: str, heading: str) -> Path | None:
+    try:
+        return shared.pick_photo(stem, heading, 0)
+    except SystemExit:
+        return None
 
 
 def compose_final(
@@ -705,12 +1380,15 @@ def compose_final(
     audio: Path,
     photos: list[tuple[float, float, Path]],
     headings: list[tuple[float, float, str]],
-    eyebrow: str,
+    title: str,
     cues: list[tuple[float, float, str]],
     work: Path,
     out: Path,
     total: float,
+    *,
+    weekly: bool,
 ) -> None:
+    prepare_video_plates()
     mon_dir = work / "monitors"
     head_dir = work / "headings"
     cap_dir = work / "caps"
@@ -720,6 +1398,7 @@ def compose_final(
     for old in (
         list(mon_dir.glob("mon_*.png"))
         + list(head_dir.glob("head_*.png"))
+        + list(head_dir.glob("title.png"))
         + list(cap_dir.glob("cap_*.png"))
     ):
         old.unlink()
@@ -732,9 +1411,10 @@ def compose_final(
 
     heading_paths: list[Path] = []
     for i, (_s, _e, heading) in enumerate(headings):
-        path = head_dir / f"head_{i:02d}.png"
-        make_heading_png(heading, eyebrow, path)
-        heading_paths.append(path)
+        heading_paths.append(theme_png(heading, head_dir / f"head_{i:02d}.png"))
+
+    title_path = head_dir / "title.png"
+    make_title_png(title, title_path, weekly=weekly)
 
     max_cues = 80
     use = cues[:max_cues]
@@ -751,6 +1431,7 @@ def compose_final(
         cmd += ["-loop", "1", "-t", f"{total:.3f}", "-i", str(path)]
     for path in heading_paths:
         cmd += ["-loop", "1", "-t", f"{total:.3f}", "-i", str(path)]
+    cmd += ["-loop", "1", "-t", f"{total:.3f}", "-i", str(title_path)]
     for path in cap_paths:
         cmd += ["-i", str(path)]
 
@@ -769,54 +1450,28 @@ def compose_final(
         prev = nxt
         input_i += 1
 
-    # Headings: fade + short slide (pattern E) at section boundaries.
-    head_layers: list[tuple[str, str, str]] = []
+    # Themes fade in place so they stay inside the monitor.
     for i, (start, end, _heading) in enumerate(headings):
-        span = max(
-            0.05,
-            (end - start) if i < len(headings) - 1 else max(0.05, total - start),
-        )
-        fade = min(HEADING_FADE_SEC, span / 3)
-        slide = HEADING_SLIDE_PX
         is_last = i == len(headings) - 1
+        span = max(0.05, (total if is_last else end) - start)
+        fade = min(HEADING_FADE_SEC, span / 3)
         faded = f"hf{i}"
-        enter_end = start + fade
+        chain = f"[{input_i}:v]format=rgba,fade=t=in:st={start:.3f}:d={fade:.3f}:alpha=1"
         if is_last:
-            parts.append(
-                f"[{input_i}:v]format=rgba,"
-                f"fade=t=in:st={start:.3f}:d={fade:.3f}:alpha=1"
-                f"[{faded}]"
-            )
-            xexpr = (
-                f"if(lt(t\\,{enter_end:.3f})\\,"
-                f"{slide}*(1-(t-{start:.3f})/{fade:.3f})\\,0)"
-            )
             enable = f"gte(t\\,{start:.3f})"
         else:
-            exit_end = end + fade
-            parts.append(
-                f"[{input_i}:v]format=rgba,"
-                f"fade=t=in:st={start:.3f}:d={fade:.3f}:alpha=1,"
-                f"fade=t=out:st={end:.3f}:d={fade:.3f}:alpha=1"
-                f"[{faded}]"
-            )
-            xexpr = (
-                f"if(lt(t\\,{enter_end:.3f})\\,"
-                f"{slide}*(1-(t-{start:.3f})/{fade:.3f})\\,"
-                f"if(lt(t\\,{end:.3f})\\,0\\,"
-                f"if(lt(t\\,{exit_end:.3f})\\,"
-                f"-{slide}*((t-{end:.3f})/{fade:.3f})\\,-{slide})))"
-            )
-            enable = f"gte(t\\,{start:.3f})*lt(t\\,{exit_end:.3f})"
-        head_layers.append((faded, xexpr, enable))
-        input_i += 1
-    for i, (faded, xexpr, enable) in enumerate(head_layers):
-        is_final = not use and i == len(head_layers) - 1
-        nxt = "vout" if is_final else f"h{i}"
-        parts.append(
-            f"[{prev}][{faded}]overlay=x='{xexpr}':y=0:format=auto:enable='{enable}'[{nxt}]"
-        )
+            chain += f",fade=t=out:st={end - fade:.3f}:d={fade:.3f}:alpha=1"
+            enable = f"gte(t\\,{start:.3f})*lt(t\\,{end:.3f})"
+        parts.append(f"{chain}[{faded}]")
+        nxt = f"h{i}"
+        parts.append(f"[{prev}][{faded}]overlay=0:0:format=auto:enable='{enable}'[{nxt}]")
         prev = nxt
+        input_i += 1
+
+    title_label = "title"
+    parts.append(f"[{prev}][{input_i}:v]overlay=0:0[{title_label}]")
+    prev = title_label
+    input_i += 1
 
     for i, (start, end, _text) in enumerate(use):
         nxt = "vout" if i == len(use) - 1 else f"c{i}"
@@ -874,6 +1529,7 @@ def build_video(args: argparse.Namespace) -> Path:
     script_path = resolve_script(args.kind, args.vol, args.script)
     stem = script_path.stem
     weekly = args.kind == "weekly" or stem.startswith("weekly")
+    title = series_heading(args, stem, weekly)
     sections = shared.parse_script(script_path)
     headings = [sec.heading for sec in sections]
     if weekly:
@@ -911,7 +1567,6 @@ def build_video(args: argparse.Namespace) -> Path:
         alternate_voices=args.alternate_voices,
         female_voice=args.female_voice,
     )
-    eyebrow = default_eyebrow(args, stem, weekly)
     bow = work / "bow_silence.mp3"
     shared.make_silence(bow, BOW_SEC)
     parts = [bow, *speech_parts(sections, audio_work, weekly=weekly, alternate_voices=args.alternate_voices), bow]
@@ -944,10 +1599,47 @@ def build_video(args: argparse.Namespace) -> Path:
     out = DATA / "out" / f"{stem}-anime.mp4"
     out.parent.mkdir(parents=True, exist_ok=True)
     compose_final(
-        base, audio_out, photos, headings, eyebrow, cues, work, out, total
+        base,
+        audio_out,
+        photos,
+        headings,
+        title,
+        cues,
+        work,
+        out,
+        total,
+        weekly=weekly,
+    )
+    still = photos[0][2] if photos else opening_still(stem, headings[0][2] if headings else "")
+    write_thumbnail(
+        stem,
+        weekly=weekly,
+        title=title,
+        still=still,
+        out=thumbnail_path_for(stem),
+        themes=thumbnail_themes([sec.heading for sec in sections], weekly=weekly),
     )
     print(f"done: {out}")
     return out
+
+
+def build_thumbnail_only(args: argparse.Namespace) -> Path:
+    """Write the series thumbnail without encoding a new MP4."""
+    prepare_plates(force=args.force_plates)
+    script_path = resolve_script(args.kind, args.vol, args.script)
+    stem = script_path.stem
+    weekly = args.kind == "weekly" or stem.startswith("weekly")
+    sections = shared.parse_script(script_path)
+    heading = sections[0].heading
+    still = opening_still(stem, heading)
+    return write_thumbnail(
+        stem,
+        weekly=weekly,
+        title=series_heading(args, stem, weekly),
+        still=still,
+        out=thumbnail_path_for(stem),
+        themes=thumbnail_themes([sec.heading for sec in sections], weekly=weekly),
+    )
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build anime newscast from reusable studio plates")
@@ -957,9 +1649,14 @@ def main() -> None:
     parser.add_argument("--vol", type=int)
     parser.add_argument("--script", type=Path)
     parser.add_argument(
-        "--eyebrow",
+        "--title",
         default="",
-        help="on-screen subtitle under heading (weekly default: 第N号)",
+        help="override the title shown on the video title band and the thumbnail",
+    )
+    parser.add_argument(
+        "--thumb-only",
+        action="store_true",
+        help="write the series thumbnail jpg without encoding a new MP4",
     )
     parser.add_argument("--force-tts", action="store_true")
     parser.add_argument(
@@ -975,6 +1672,9 @@ def main() -> None:
     args = parser.parse_args()
     if args.prepare:
         prepare_plates(force=True)
+        return
+    if args.thumb_only:
+        build_thumbnail_only(args)
         return
     build_video(args)
 
