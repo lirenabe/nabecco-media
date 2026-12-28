@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Series identity for weekly vs kouhou news videos (titles and colors)."""
+"""Titles for weekly and kouhou news videos."""
 
 from __future__ import annotations
 
@@ -7,15 +7,6 @@ from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO = SCRIPT_DIR.parents[1]
-
-# Site tokens (src/styles/tokens.css): kaki = weekly, seri = kouhou
-COLOR_KAKI = (217, 119, 6, 242)  # #d97706
-COLOR_KAKI_DEEP = (180, 83, 9, 255)  # #b45309
-COLOR_SERI = (63, 107, 74, 242)  # #3f6b4a
-COLOR_SERI_DEEP = (42, 74, 51, 255)
-COLOR_PAPER = (247, 246, 244, 255)  # #f7f6f4
-COLOR_SUMI = (26, 24, 20, 236)  # #1a1814
-
 
 def load_municipality_names() -> dict[str, str]:
     """id → display name from sources/municipalities.yaml (no PyYAML)."""
@@ -83,32 +74,3 @@ def kouhou_title(stem: str) -> str:
         )
     muni_id, year, month = parsed
     return f"{municipality_name(muni_id)} 広報 {year}年{month}月号｜なべっこニュース"
-
-
-def thumbnail_heading(stem: str, *, weekly: bool) -> str:
-    """On-screen title for the thumbnail and the video title band."""
-    if weekly:
-        vol = weekly_vol_from_stem(stem)
-        if vol is None:
-            raise SystemExit(f"Cannot derive weekly thumbnail heading from stem {stem!r}.")
-        return f"週刊なべっこニュース　第{vol}号"
-    parsed = parse_kouhou_stem(stem)
-    if not parsed:
-        raise SystemExit(
-            f"Cannot derive kouhou thumbnail heading from stem {stem!r}. "
-            "Expected kouhou-<muniId>-YYYY-MM."
-        )
-    muni_id, _year, month = parsed
-    return f"{municipality_name(muni_id)}の広報　{month}月号"
-
-
-def band_colors(weekly: bool) -> tuple[tuple[int, int, int, int], tuple[int, int, int, int]]:
-    """Return (band, accent) colors."""
-    if weekly:
-        return COLOR_KAKI, COLOR_KAKI_DEEP
-    return COLOR_SERI, COLOR_SERI_DEEP
-
-
-def band_rgb(weekly: bool) -> tuple[int, int, int]:
-    color, _deep = band_colors(weekly)
-    return color[0], color[1], color[2]
