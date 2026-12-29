@@ -91,8 +91,7 @@ sources:
       strategy: listing-pdf
       pick: first
       pdfHrefPattern: "\\.pdf($|\\?)"
-      preferHrefPattern: "kouhouR8|R8_"
-    notes: 広報男鹿バックナンバー（令和8年）。先頭 PDF が最新号。公式ドメインは city.oga.akita.jp。
+    notes: 広報男鹿の年度一覧。先頭 PDF が最新号。ファイル名の年度（R8 / R9）では絞らない。公式ドメインは city.oga.akita.jp。
 
   - id: city-yuzawa
     name: 湯沢市
@@ -149,13 +148,15 @@ sources:
     name: 大仙市
     code: "05210"
     status: active
-    listingUrl: https://www.city.daisen.lg.jp/archive/p20260929090044
+    listingUrl: https://www.city.daisen.lg.jp/genre/administration/pr/magazine
     fetch:
-      strategy: listing-pdf
+      strategy: issue-then-pdf
       pick: first
+      issueHrefPattern: "/archive/p20\\d+"
+      issueTextPattern: "月号"
       pdfHrefPattern: "HP\\d+\\.pdf|/uploads/public/.*\\.pdf"
       preferHrefPattern: "HP\\d+\\.pdf"
-    notes: だいせん日和最新号アーカイブ（一体 PDF）。URL は号ごとに変わる可能性あり。
+    notes: だいせん日和一覧。先頭の月号ページへ進み、一体 PDF を取得。号ページ URL は号ごとに変わる。
 
   - id: city-kitaakita
     name: 北秋田市
@@ -188,15 +189,15 @@ sources:
     name: 仙北市
     code: "05213"
     status: active
-    listingUrl: https://www.city.semboku.akita.jp/government/kouhou/back26index.html
+    listingUrl: https://www.city.semboku.akita.jp/government/kouhou/index.html
     fetch:
       strategy: issue-then-pdf
       pick: first
-      issueHrefPattern: "/government/kouhou/2026/\\d+/"
+      issueHrefPattern: "/government/kouhou/20\\d{2}/\\d+/"
       pdfHrefPattern: "\\.pdf($|\\?)"
       preferTextPattern: "1[～〜].*ページ|一括|全ページ"
       preferHrefPattern: "_01(?:[2-9]\\d|\\d{3})\\.pdf|_01-\\d+\\.pdf|all"
-    notes: 2026年バックナンバー。先頭月が最新。一体 PDF（例 koho2611_0140.pdf／「1～40ページ」）を優先。
+    notes: 広報せんぼく案内。先頭の月号目次が最新。一体 PDF（例 koho2701_0144.pdf／「1～40ページ」）を優先。
 
   - id: town-kosaka
     name: 小坂町
@@ -294,12 +295,15 @@ sources:
     name: 井川町
     code: "05366"
     status: active
-    listingUrl: https://www.town.ikawa.akita.jp/site/koho/4133.html
+    listingUrl: https://www.town.ikawa.akita.jp/life/6/29/103/
     fetch:
-      strategy: listing-pdf
+      strategy: issue-then-pdf
       pick: first
+      issueHrefPattern: "/site/koho/\\d+\\.html"
+      issueTextPattern: "広報いかわ\\s*20\\d\\d"
+      excludeIssueTextPattern: "ウェブブック"
       pdfHrefPattern: "\\.pdf($|\\?)"
-    notes: 広報いかわ 2026年一覧。先頭 PDF が最新号。
+    notes: 広報いかわ案内。先頭の当年 PDF 一覧へ進み、先頭 PDF が最新号。ウェブブックは除外。
 
   - id: village-ogata
     name: 大潟村

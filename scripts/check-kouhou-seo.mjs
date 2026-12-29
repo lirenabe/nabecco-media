@@ -54,6 +54,15 @@ assert(desc.includes('除排雪'), `guide topic missing: ${desc}`);
 assert(!desc.includes('公式広報 2026年10月号の要約です'), `should not use thin FM when guide exists: ${desc}`);
 assert(desc.length <= 155, `description too long (${desc.length}): ${desc}`);
 
+const topicFm =
+  '秋田市の広報2026年10月号の要約。年末年始の窓口とごみ収集、除排雪の受付を紹介します。';
+const fromFm = kouhouIssueMetaDescription({
+  body: sampleBody,
+  data: { ...entry.data, description: topicFm },
+});
+assert(fromFm === topicFm, `topic frontmatter should be the meta description: ${fromFm}`);
+assert(!fromFm.includes('除排雪と高齢者宅'), `topic frontmatter should not be replaced by 案内: ${fromFm}`);
+
 const thin = kouhouIssueMetaDescription({
   body: '## 出典\n\n- only',
   data: entry.data,

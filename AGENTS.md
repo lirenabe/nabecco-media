@@ -22,10 +22,14 @@ File I/O only — no vendor LLM in repo scripts. An agent may be used for Step C
 
 ```
 # A — PDF取得 (skip-if-unchanged via data/kouhou/manifest.json: sha256 + etag)
+#    取得後、公式一覧の最新表示と拾った PDF の月を照合する
 npm run fetch:kouhou
 
 # B — 内容抽出 (text + embedded images → data/kouhou/extracted/<id>/; skip if sha unchanged)
 npm run extract:kouhou
+
+# 号ページの月ずれ（title / URL / 表紙）。抽出後に実行する
+npm run check:kouhou-issues
 
 # C — 記事下書き checklist (agent reads extracts; see scripts/draft-prompt.md)
 npm run draft -- --vol N --date YYYY-MM-DD

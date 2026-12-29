@@ -9,10 +9,16 @@
  *   npm run fetch:kouhou -- --only pref-akita,city-yokote
  *   npm run fetch:kouhou -- --dry-run
  *   npm run fetch:kouhou -- --force
+ *   npm run fetch:kouhou -- --skip-issue-check
+ *
+ * After resolving PDFs, compares each pick with the official listing labels.
+ * A newer issue on the listing, or a listing stuck on an old issue page, fails the run.
  */
 import { access, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { extractAnchors, fetchBinary, fetchText, pickHref, sleep } from './lib/http.mjs';
+import { fetchBinary, sleep } from './lib/http.mjs';
+import { loadKouhouPages, runLiveIssueCheck } from './lib/kouhou-issue-check.mjs';
+import { POLITE_DELAY_MS, resolvePdfUrl } from './lib/kouhou-resolve.mjs';
 import {
   getEntry,
   loadManifest,
@@ -23,16 +29,15 @@ import {
 } from './lib/manifest.mjs';
 import { loadSources } from './lib/sources.mjs';
 
-const POLITE_DELAY_MS = 800;
-
 function parseArgs(argv) {
-  const opts = { only: null, includeIncomplete: false, dryRun: false, force: false };
+  const opts = { only: null, includeIncomplete: false, dryRun: false, force: false, skipIssueCheck: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--only') opts.only = new Set(argv[++i].split(',').map((s) => s.trim()).filter(Boolean));
     else if (a === '--include-incomplete') opts.includeIncomplete = true;
     else if (a === '--dry-run') opts.dryRun = true;
     else if (a === '--force') opts.force = true;
+    else if (a === '--skip-issue-check') opts.skipIssueCheck = true;
     else if (a === '--help' || a === '-h') opts.help = true;
   }
   return opts;
@@ -47,70 +52,13 @@ async function fileExists(p) {
   }
 }
 
-async function resolvePdfUrl(source, defaults) {
-  const f = source.fetch || {};
-  const strategy = f.strategy || 'skip';
-  const ua = defaults.userAgent;
-  const timeoutMs = defaults.timeoutMs || 45000;
-
-  if (strategy === 'skip') {
-    return { skipped: true, reason: source.status === 'incomplete' ? 'incomplete' : 'strategy=skip' };
-  }
-
-  if (strategy === 'listing-pdf') {
-    const page = await fetchText(source.listingUrl, { userAgent: ua, timeoutMs });
-    const anchors = extractAnchors(page.text, page.url);
-    const pdf = pickHref(anchors, {
-      pattern: f.pdfHrefPattern || '\\.pdf($|\\?)',
-      preferPattern: f.preferHrefPattern,
-      preferTextPattern: f.preferTextPattern,
-      excludePattern: f.excludeHrefPattern,
-      excludeTextPattern: f.excludeTextPattern,
-      textPattern: f.pdfTextPattern,
-      pick: f.pick || 'first',
-    });
-    if (!pdf) throw new Error('no PDF link on listing page');
-    return { pdfUrl: pdf, listingUrl: page.url };
-  }
-
-  if (strategy === 'issue-then-pdf') {
-    const listing = await fetchText(source.listingUrl, { userAgent: ua, timeoutMs });
-    const listingAnchors = extractAnchors(listing.text, listing.url);
-    const issueUrl = pickHref(listingAnchors, {
-      pattern: f.issueHrefPattern,
-      textPattern: f.issueTextPattern,
-      preferPattern: f.preferIssueHrefPattern,
-      preferTextPattern: f.preferIssueTextPattern,
-      excludePattern: f.excludeIssueHrefPattern,
-      excludeTextPattern: f.excludeIssueTextPattern,
-      pick: f.pick || 'first',
-    });
-    if (!issueUrl) throw new Error('no issue page link on listing');
-    await sleep(POLITE_DELAY_MS);
-    const issue = await fetchText(issueUrl, { userAgent: ua, timeoutMs });
-    const issueAnchors = extractAnchors(issue.text, issue.url);
-    const pdf = pickHref(issueAnchors, {
-      pattern: f.pdfHrefPattern || '\\.pdf($|\\?)',
-      preferPattern: f.preferHrefPattern,
-      preferTextPattern: f.preferTextPattern,
-      excludePattern: f.excludeHrefPattern,
-      excludeTextPattern: f.excludeTextPattern,
-      textPattern: f.pdfTextPattern,
-      pick: f.pdfPick || 'first',
-    });
-    if (!pdf) throw new Error(`no PDF on issue page ${issueUrl}`);
-    return { pdfUrl: pdf, listingUrl: listing.url, issueUrl: issue.url };
-  }
-
-  throw new Error(`unknown strategy: ${strategy}`);
-}
-
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) {
     console.log(
-      `Usage: node scripts/fetch-kouhou.mjs [--only id1,id2] [--include-incomplete] [--dry-run] [--force]
-  Step A: download PDFs only. Uses data/kouhou/manifest.json for skip-if-unchanged.`,
+      `Usage: node scripts/fetch-kouhou.mjs [--only id1,id2] [--include-incomplete] [--dry-run] [--force] [--skip-issue-check]
+  Step A: download PDFs only. Uses data/kouhou/manifest.json for skip-if-unchanged.
+  After the pick, checks official listing months unless --skip-issue-check.`,
     );
     process.exit(0);
   }
@@ -155,6 +103,14 @@ async function main() {
 
       row.pdfUrl = resolved.pdfUrl;
       row.issueUrl = resolved.issueUrl;
+      row.listingUrl = resolved.listingUrl;
+      row.resolved = {
+        pdfUrl: resolved.pdfUrl,
+        listingUrl: resolved.listingUrl,
+        listingHtml: resolved.listingHtml,
+        issueUrl: resolved.issueUrl,
+        issueHtml: resolved.issueHtml,
+      };
       if (opts.dryRun) {
         row.ok = true;
         row.dryRun = true;
@@ -287,7 +243,8 @@ async function main() {
     'data/reports',
     `fetch-${new Date().toISOString().replace(/[:.]/g, '-')}.json`,
   );
-  await writeFile(reportPath, JSON.stringify({ generatedAt: new Date().toISOString(), results }, null, 2));
+  const reportResults = results.map(({ resolved, ...row }) => row);
+  await writeFile(reportPath, JSON.stringify({ generatedAt: new Date().toISOString(), results: reportResults }, null, 2));
 
   const ok = results.filter((r) => r.ok && !r.skipped && !r.dryRun && !r.cached).length;
   const cached = results.filter((r) => r.cached).length;
@@ -298,6 +255,31 @@ async function main() {
   console.log(`Report: ${path.relative(root, reportPath)}`);
   if (fail > 0 && ok === 0 && cached === 0 && selected.some((s) => s.status === 'active')) {
     process.exitCode = 1;
+  }
+
+  if (!opts.skipIssueCheck) {
+    const resolvedById = new Map();
+    for (const row of results) {
+      if (row.resolved?.pdfUrl) resolvedById.set(row.id, row.resolved);
+    }
+    console.log('\nissue check (listing vs fetched PDF)');
+    const pages = await loadKouhouPages(root);
+    const live = await runLiveIssueCheck({
+      sources: selected,
+      defaults,
+      root,
+      only: opts.only,
+      resolvedById,
+      pages,
+    });
+    for (const msg of live.warnings) console.warn(`WARN  ${msg}`);
+    if (live.failures.length) {
+      console.error(`issue check: ${live.failures.length} failure(s)`);
+      for (const msg of live.failures) console.error(`  - ${msg}`);
+      process.exitCode = 1;
+    } else {
+      console.log('issue check: ok');
+    }
   }
 }
 

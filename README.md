@@ -63,8 +63,9 @@ npm run preview  # ビルド結果のプレビュー
 週次フローはファイル I/O のみの **3 ステップ**です（特定 LLM / IDE API へのコード依存はありません）。
 
 ```bash
-npm run fetch:kouhou      # A) PDF取得
+npm run fetch:kouhou      # A) PDF取得（一覧の最新表示と照合）
 npm run extract:kouhou    # B) 内容抽出
+npm run check:kouhou-issues   # 号ページの月ずれ・表紙との食い違い
 npm run draft -- --vol N --date YYYY-MM-DD   # C) 下書きチェックリスト
 npm run prose-review -- --vol N             # C′) 文章の書き方チェック（textlint とは別）
 ```
