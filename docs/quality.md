@@ -29,6 +29,8 @@ Git hook: `simple-git-hooks` + `lint-staged`（`npm install` で有効化）。�
 | 公開不適合のざっくり検出 | `npm run check:public-content`（個人名・ホームパス等のヒューリスティック） | 手動（コミット／PR 前） | **いいえ** |
 | 記事の私人連絡先 | `npm run check:posts-privacy`（`src/content/posts` 内の 070/080/090） | CI + pre-commit（posts） | はい |
 | Threads 埋め込み | `npm run check:threads-embeds`（`.threads-embed` の途中切れ・div/blockquote 開閉・permalink 整合） | CI + pre-commit（posts） | はい |
+| 広報の号ずれ | `npm run check:kouhou-issues`（号ページの title / ファイル名 / URL の月、同じ PDF の重複。ローカル抽出があれば表紙月も照合） | CI | はい |
+| 広報の取りこぼし | `npm run check:kouhou-issues -- --live`（公式一覧の最新表示と取得 PDF の月。`fetch:kouhou` のあとにも走る） | 手動（取得後。自治体サイトへアクセス） | **いいえ** |
 
 ## 公開リポジトリに載せないもの
 

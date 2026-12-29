@@ -10,6 +10,8 @@ Step C の詳細な執筆契約は [`scripts/draft-prompt.md`](../scripts/draft-
 npm run fetch:kouhou
 npm run fetch:kouhou -- --only pref-akita,city-yokote
 npm run fetch:kouhou -- --force   # キャッシュ無視
+# 取得した PDF が公式一覧の最新表示より古くないかを見る。ずれていれば失敗する
+# npm run check:kouhou-issues -- --live
 
 # B) 内容抽出 → data/kouhou/extracted/<id>/{text.txt,content.md,images/}
 #    PDF の sha256 が同じなら再抽出スキップ。要 Python3 + pymupdf（推奨）
@@ -24,6 +26,11 @@ npm run extract:kouhou
 # （前回号 pubDate より後〜当号 pubDate 以下の暦日・Asia/Tokyo。前回号当日の scaffold は含めない）
 npm run generate:kouhou-pages
 npm run generate:kouhou-pages -- --only city-katagami
+
+# 号ページの月ずれと、抽出表紙との食い違いを見る（CI でも実行）
+npm run check:kouhou-issues
+# 取得直後の取りこぼし確認。fetch:kouhou も同じ一覧照合をする
+npm run check:kouhou-issues -- --live
 
 # （任意）口コミ B′: 人手 HTML → 構造化 posts.json / posts.md（threads.com 非接触）
 npm run extract:kuchikomi -- --date YYYY-MM-DD
