@@ -44,18 +44,22 @@ export function guideItemsFromBody(body: string): string[] {
   return items;
 }
 
-/**
- * Search-oriented meta description: leading 案内 bullets when present,
- * otherwise the frontmatter description (scaffold fallback).
- */
-export function kouhouIssueMetaDescription(entry: KouhouSeoIssue): string {
+/** Scaffold sentence only. Not used as the search description when 案内 exists. */
+export function isThinKouhouDescription(description: string | undefined): boolean {
+  const text = description?.trim() ?? '';
+  return /公式広報/.test(text) && /の要約です。?$/.test(text);
+}
+
+function clipMetaDescription(text: string): string {
+  if (text.length <= META_DESCRIPTION_MAX) return text;
+  return `${text.slice(0, META_DESCRIPTION_MAX - 1)}…`;
+}
+
+function descriptionFromGuide(entry: KouhouSeoIssue): string {
   const label = yearMonthToJaIssue(entry.data.yearMonth) ?? entry.data.yearMonth;
   const prefix = `${entry.data.muniName}の広報${label}の要約。`;
   const items = guideItemsFromBody(entry.body ?? '');
-  if (items.length === 0) {
-    const fallback = entry.data.description?.trim();
-    return fallback && fallback.length >= 10 ? fallback : prefix;
-  }
+  if (items.length === 0) return prefix;
 
   let desc = prefix;
   for (const item of items) {
@@ -63,10 +67,24 @@ export function kouhouIssueMetaDescription(entry: KouhouSeoIssue): string {
     if (next.length > META_DESCRIPTION_MAX) break;
     desc = next;
   }
-  if (desc.length > META_DESCRIPTION_MAX) {
-    return `${desc.slice(0, META_DESCRIPTION_MAX - 1)}…`;
+  return clipMetaDescription(desc);
+}
+
+/**
+ * Search-oriented meta description.
+ * Prefer the frontmatter topic summary. Fall back to leading 案内 bullets
+ * when frontmatter is missing or is only the scaffold sentence.
+ */
+export function kouhouIssueMetaDescription(entry: KouhouSeoIssue): string {
+  const fallback = entry.data.description?.trim() ?? '';
+  if (fallback.length >= 10 && !isThinKouhouDescription(fallback)) {
+    return clipMetaDescription(fallback);
   }
-  return desc;
+  const items = guideItemsFromBody(entry.body ?? '');
+  if (items.length > 0) return descriptionFromGuide(entry);
+  const label = yearMonthToJaIssue(entry.data.yearMonth) ?? entry.data.yearMonth;
+  const prefix = `${entry.data.muniName}の広報${label}の要約。`;
+  return fallback.length >= 10 ? clipMetaDescription(fallback) : prefix;
 }
 
 /** Absolute site URL helper (falls back to path when `site` is unset). */

@@ -138,9 +138,9 @@ function buildShell({
   const label = yearMonthLabel(yearMonth);
   // 号は年月で特定できるので、タイトルに号番号（No. / Vol.）は付けない。
   const title = `${source.name} 広報 ${label}`;
-  // Scaffold fallback only. After 案内 is written, meta description is derived at
-  // build time from those bullets (see kouhouIssueMetaDescription); agents should
-  // also refresh frontmatter description per kouhou-summary-prompt.md.
+  // Scaffold fallback only. After the summary is written, meta description uses
+  // the frontmatter topic line (see kouhouIssueMetaDescription). Agents should
+  // refresh frontmatter description per kouhou-summary-prompt.md.
   const description = `${source.name}の広報${label}の要約。`;
   const discoveredLine = discoveredAt ? `discoveredAt: "${yamlEscape(discoveredAt)}"\n` : '';
 
