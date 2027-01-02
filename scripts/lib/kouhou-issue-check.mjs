@@ -235,13 +235,26 @@ async function collectListingMonths(source, defaults, resolved, nowYm) {
     }
   }
 
-  const months = pages.flatMap((p) => p.parsed.months);
   return {
     pages,
-    newest: newestYm(months),
+    newest: listingNewestYm(pages),
     pdfYmGuess,
     followErrors: pages.filter((p) => p.error).map((p) => `${p.url}: ${p.error}`),
   };
+}
+
+/** Prefer months that appear on real issue links; fall back to headings when a page has no month links. */
+export function listingNewestYm(pages) {
+  const linked = [];
+  const titles = [];
+  for (const page of pages) {
+    const parsed = page?.parsed || {};
+    for (const months of parsed.byHref?.values?.() || []) linked.push(...months);
+    titles.push(...monthsFromLabel(parsed.title || '', parsed.context || {}));
+  }
+  const fromLinksOrTitles = newestYm([...linked, ...titles]);
+  if (fromLinksOrTitles) return fromLinksOrTitles;
+  return newestYm(pages.flatMap((p) => p.parsed?.months || []));
 }
 
 export async function checkLiveSource(source, defaults, { resolved, nowYm, root, pages }) {

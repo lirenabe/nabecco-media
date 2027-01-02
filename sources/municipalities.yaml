@@ -162,7 +162,7 @@ sources:
     name: 北秋田市
     code: "05211"
     status: active
-    listingUrl: https://www.city.kitaakita.akita.jp/genre/kouhou/p20251226112152
+    listingUrl: https://www.city.kitaakita.akita.jp/genre/kouhou/p20261228112332
     fetch:
       strategy: issue-then-pdf
       pick: first
@@ -171,7 +171,7 @@ sources:
       pdfHrefPattern: "\\.pdf($|\\?)"
       preferTextPattern: "一括"
       pdfPick: first
-    notes: 2026年一覧。先頭が最新号。一括ダウンロード PDF を優先。
+    notes: 2027年一覧。先頭が最新号。一括ダウンロード PDF を優先。
 
   - id: city-nikaho
     name: にかほ市
@@ -268,7 +268,7 @@ sources:
     name: 五城目町
     code: "05361"
     status: active
-    listingUrl: https://www.town.gojome.akita.jp/town/kouhou-sns/kouhou/2901
+    listingUrl: https://www.town.gojome.akita.jp/town/kouhou-sns/kouhou/3219
     fetch:
       strategy: issue-then-pdf
       pick: last
@@ -277,7 +277,7 @@ sources:
       pdfHrefPattern: "\\.pdf($|\\?)"
       preferHrefPattern: "koho\\d+_all\\.pdf"
       excludeHrefPattern: "_all-\\d"
-    notes: 2026年バックナンバー。末尾月が最新。一体 PDF（*_all.pdf）を優先。
+    notes: 2027年バックナンバー。末尾の実リンク月が最新。一体 PDF（*_all.pdf）を優先。
 
   - id: town-hachirogata
     name: 八郎潟町

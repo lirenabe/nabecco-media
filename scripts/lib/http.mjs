@@ -58,6 +58,13 @@ function stripTags(html) {
     .trim();
 }
 
+/** Resolve listing hrefs, including scheme-less `www.` links some CMS pages emit. */
+export function resolveHref(href, baseUrl) {
+  const raw = String(href || '').trim();
+  const absolute = /^www\./i.test(raw) ? `https://${raw}` : raw;
+  return new URL(absolute, baseUrl).href;
+}
+
 /** @returns {{ href: string, text: string }[]} */
 export function extractAnchors(html, baseUrl) {
   const anchors = [];
@@ -65,7 +72,7 @@ export function extractAnchors(html, baseUrl) {
   let m;
   while ((m = re.exec(html))) {
     try {
-      anchors.push({ href: new URL(m[1], baseUrl).href, text: stripTags(m[2]) });
+      anchors.push({ href: resolveHref(m[1], baseUrl), text: stripTags(m[2]) });
     } catch {
       // ignore bad URLs
     }
