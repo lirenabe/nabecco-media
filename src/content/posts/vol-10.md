@@ -3,7 +3,7 @@ title: 第10号 2027年1月2日
 pubDate: 2027-01-02
 vol: 10
 description: 森吉山の樹氷シーズン、全国高等学校スキー大会、ゆきとぴあ七曲
-draft: true
+draft: false
 ---
 
 # 森吉山の樹氷シーズン
