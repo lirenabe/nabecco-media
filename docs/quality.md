@@ -17,7 +17,7 @@ Git hook: `simple-git-hooks` + `lint-staged`（`npm install` で有効化）。�
 
 | チェック | ツール | 実行場所 | PR/`main` で失敗するか |
 | :--- | :--- | :--- | :---: |
-| 日本語校正 | textlint（ja-technical-writing、緩い設定）。対象は下記「Markdown 対象」 | CI + pre-commit | はい |
+| 日本語校正 | textlint（ja-technical-writing、緩い設定。読点上限 `max-ten` / `max-comma` はオフ）。対象は下記「Markdown 対象」 | CI + pre-commit | はい |
 | リンク切れ | markdown-link-check（同 Markdown 対象。`nabecco.media` は無視しない）+ linkinator（preview 巡回）。東成瀬村公式（`vill.higashinaruse.lg.jp`）は CI から Status: 0 が断続、北秋田市公式（`city.kitaakita.akita.jp`）は CI から 403 のため検査除外（出典 URL は記事に残す） | CI（md は pre-commit も） | はい |
 | デザイン禁止（装飾シャドウのヒューリスティクス） | `scripts/check-design.mjs` | CI + pre-commit | はい |
 | 出典の有無（構造） | `scripts/check-citations.mjs` | CI + pre-commit | はい |
@@ -70,7 +70,7 @@ npm run check:threads-embeds
 
 **ファクトチェックの限界:** 自動での真偽判定は行いません。実質的なガードは「まとまった本文セクションに URL または `> 出典` があること」と、公開前の人の確認（[POLICY.md](../POLICY.md)）です。プレースホルダ（「ここに書く」）は免除されます。
 
-**文章の書き方チェック:** textlint では拾えない読み物としての通読・メディア声・工程メタ・地域のみ h3・口コミ1文などを、[`scripts/prose-review-prompt.md`](../scripts/prose-review-prompt.md) に沿って人が（またはエージェントが）直します。チェックリストの消化や機械警告なしだけでは合格にしません。対象は週刊記事で、参照層の要約には当てません。`npm run prose-review -- --vol N`。CI の合否には入れません。
+**文章の書き方チェック:** textlint では拾えない読み物としての通読・メディア声・工程メタ・地域のみ h3・口コミ1文などを、[`scripts/prose-review-prompt.md`](../scripts/prose-review-prompt.md) に沿って人が（またはエージェントが）直します。チェックリストの消化や機械警告なしだけでは合格にしません。日付始まりの要項や時刻の羅列も不合格です。出典が薄いことは、報告文を残す理由にしません。対象は週刊記事で、参照層の要約には当てません。`npm run prose-review -- --vol N`。CI の合否には入れません。
 
 **デザインチェックの対象:** テンプレート出力に見える装飾として、`box-shadow`（`none` 以外）を設定する CSS ルールを検出します。角丸と細い罫線は許容します。
 

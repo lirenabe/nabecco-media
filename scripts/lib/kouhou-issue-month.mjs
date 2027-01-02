@@ -216,7 +216,8 @@ export function labelsFromHtml(html, baseUrl) {
   while ((m = re.exec(html))) {
     let href = m[1];
     try {
-      href = new URL(m[1], baseUrl).href;
+      const raw = String(m[1] || '').trim();
+      href = new URL(/^www\./i.test(raw) ? `https://${raw}` : raw, baseUrl).href;
     } catch {
       // keep raw href
     }

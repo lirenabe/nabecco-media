@@ -17,6 +17,7 @@ import { loadSources } from './lib/sources.mjs';
 import {
   checkExtracts,
   checkPages,
+  listingNewestYm,
   loadKouhouPages,
   runLiveIssueCheck,
 } from './lib/kouhou-issue-check.mjs';
@@ -123,6 +124,15 @@ function selfTest() {
     '2026-12',
   );
   assert(newestYm(mitane.months) === '2027-01', `visible issue heading: ${mitane.months}`);
+  const gojome = monthsFromHtml(
+    '<a href="https://www.town.gojome.akita.jp/town/sosikiannai/machi/koho/3218">令和9年1月号 （No.1109）</a><div>令和9年2月号 （No.1110）</div><div>令和9年12月号 （No.1120）</div>',
+    'https://www.town.gojome.akita.jp/town/kouhou-sns/kouhou/3219',
+    '2027-01',
+  );
+  assert(
+    listingNewestYm([{ parsed: gojome }]) === '2027-01',
+    `unlinked future months must not beat the linked newest issue: ${listingNewestYm([{ parsed: gojome }])}`,
+  );
   assert(
     monthFromCover('--- page 1 ---\n11\n2026\n広報せんぼく\nNo.410\n10 月5 日開催\n') === '2026-11',
     'semboku cover masthead',

@@ -8,7 +8,8 @@ Use this file for **Step C — 記事下書き**. The runtime dependency is **fi
 
 - **Do:** select what matters, frame why it matters this week, rewrite as weekly-media prose a person would read
 - **Do not:** paste or lightly paraphrase 広報 into a summary dump, or compress facts into report-style short sentences
-- Avoid 広報まとめ口調, bullet-only PR calendars, and “extract → list” voice
+- Avoid 広報まとめ口調, bullet-only PR calendars, “extract → list” voice, date-first 要項, and timetable stacks（時刻・料金だけが続く文）
+- A thin extract is not a reason to leave a fact sheet. Use unused source facts so a person can follow what happens. If facts are truly missing, leave the item short and do not invent
 - Sources stay official; the **writing** is media, not a clipping service
 - Applies to selection, framing, and style in every section of `vol-N.md`
 - Does **not** apply to 参照層 summaries (`src/content/kouhou/`); those follow `scripts/kouhou-summary-prompt.md`
@@ -244,13 +245,15 @@ Hand-written duplicates are forbidden.
    Never pass 広報 images into the generator.
 7. **Prose review loop** (not textlint): `npm run prose-review -- --vol N` then `scripts/prose-review-prompt.md`.
    Fix voice / process-meta / region h3 / 口コミ1文 / citations / AI disclosure. Re-run until clean.
-   If `.agents/skills/natural-japanese/SKILL.md` is present, read it before writing. Weekly 読み物 wins over that skill’s work-document brevity. After the draft, run its `scripts/lint.py` when the environment can. If `uv` or `sudachipy` is missing, follow `references/manual-checklist.md` and say so. Do not skip the Japanese check. Do not install packages unless the operator asks. Lint findings are suspicions, not an automatic rewrite list.
+   Read the issue as a reader. Empty machine warnings, a thin extract, or a skipped Japanese lint are not a pass. If textlint flags a long list, rewrite it as a readable sentence; do not split times into fragments.
+   If `.agents/skills/natural-japanese/SKILL.md` is present, read it before writing. Weekly 読み物 wins over that skill’s work-document brevity. After the draft, run its `scripts/lint.py` when the environment can. If `uv` or `sudachipy` is missing, follow `references/manual-checklist.md` and say so. Do not skip the Japanese check. Do not install packages unless the operator asks. Lint findings are suspicions, not an automatic rewrite list. After the reader pass, do not hand off while report-style or timetable prose remains.
 8. Stop for **human review**. Keep `draft: true` until an operator explicitly clears it for publish.
 
 ## Hard rules
 
 - **Media 読み物 first** — weekly issues are human articles for enjoying local information. Never ship a municipal 広報誌のまとめ / extract digest, or a technical-report string of clipped sentences. Rewrite into weekly-media voice
 - Ban 広報まとめ口調 and bullet-dumps of PR text; use connective prose and clear framing
+- Date-first 要項, timetable stacks, and fact-sheet pickups fail the 読み物 baseline even when dates and fees are correct. A thin extract does not excuse them
 - This 読み物 baseline is for `vol-N.md` only. 参照層 pages stay summaries under `scripts/kouhou-summary-prompt.md`
 - Japanese Markdown only for the article body
 - Body h1 is **only** the first pickup title (never `第N号`)

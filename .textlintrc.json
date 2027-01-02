@@ -11,6 +11,7 @@
       "no-doubled-joshi": false,
       "max-kanji-continuous-len": false,
       "max-ten": false,
+      "max-comma": false,
       "no-exclamation-question-mark": false,
       "ja-no-weak-phrase": false,
       "ja-no-redundant-expression": false,
